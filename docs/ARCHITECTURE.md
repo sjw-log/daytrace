@@ -150,3 +150,4 @@ Not synced: device-calendar events (read-only, read from the phone each time), l
 | D-008 | Rule-based Korean natural-language parser in `commonMain` | Accepted | Works offline, no external API cost, fully testable |
 | D-009 | Device calendar is read-only and never stored | Accepted | Avoids duplicate data and sync conflicts with the phone's calendar |
 | D-010 | Recurrence: series row + per-occurrence completions; whole-series edits only | Accepted (MVP) | Simple model; per-occurrence exceptions deferred |
+| D-011 | Drag-to-reorder: `sh.calvin.reorderable` 2.5.1 | Accepted (2026-12-01) | Compose has no built-in list reordering; the library supports Compose Multiplatform and handles auto-scroll and animation. Hand-rolling gives the same UX with more code and risk |
