@@ -1,0 +1,23 @@
+# Gradle / build
+.gradle/
+build/
+.kotlin/
+local.properties
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# Environment / secrets
+.env
+*.keystore
+*.jks
+google-services.json
+
+# Xcode
+xcuserdata/
+DerivedData/
+
+# Claude local settings
+.claude/settings.local.json
