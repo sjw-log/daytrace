@@ -17,6 +17,24 @@
 
 ---
 
+## 2026-12-01 — GitHub 원격 저장소 연결
+- **Phase**: 1
+- **Summary**: `origin` = `https://github.com/sjw-log/daytrace.git` 추가. 첫 push는 저장된 GitHub 인증 정보가 잘못돼 실패("Invalid username or token"). 인증 정보가 지워진 뒤 터미널에서 다시 push → 사용자가 브라우저에서 GitHub 로그인 → `main`, `develop` 업로드 성공, 두 브랜치 모두 `origin` 추적 설정.
+- **Changed files**: `.git/config` (remote·추적 브랜치), 이 로그
+- **Tests / Build**: 해당 없음
+- **Decisions**: `feature/project-setup`은 이미 `develop`에 포함돼 원격에 올리지 않음
+- **Remaining issues**: 없음
+- **Next**: Android Studio에서 `frontend/` 열고 에뮬레이터로 Phase 1 화면 확인 → `feature/task-crud`로 Phase 2 시작
+
+## 2026-12-01 — Git 브랜치 정리 (main / develop)
+- **Phase**: 1
+- **Summary**: 첫 커밋 2개(`b5266b9` 문서, `7f9a7e4` 앱 뼈대)를 기준으로 `main`, `develop` 브랜치를 만들고 `develop`으로 전환. `feature/project-setup`은 `develop`과 같은 커밋이라 병합할 내용 없음. 앱이 복사해 넣은 옛 초안 폴더 `daytrace/daytrace/`는 사용자 승인 후 삭제.
+- **Changed files**: 없음 (브랜치만 생성), 이 로그
+- **Tests / Build**: 해당 없음 (코드 변경 없음)
+- **Decisions**: `main`은 프로젝트 초기 상태를 기준점으로 시작. 이후 `main`은 릴리스 시점에만 `develop`에서 병합 (`docs/GIT_CONVENTIONS.md`)
+- **Remaining issues**: 원격 저장소(GitHub) 미연결. `feature/project-setup`은 병합 완료 상태라 필요하면 삭제 가능
+- **Next**: 에뮬레이터에서 Phase 1 화면 확인 → `develop`에서 `feature/task-crud` 브랜치로 Phase 2 시작
+
 ## 2026-12-01 — 영문 경로로 이동, 첫 빌드·테스트 성공 (Phase 1)
 - **Phase**: 1
 - **Summary**: 한글 경로 문제로 프로젝트를 `C:\Users\tjwjddn\새 폴더` → `C:\Users\tjwjddn\daytrace`로 복사(원래 폴더는 다른 프로그램이 사용 중이라 이름 변경 불가, 그대로 남겨둠). Gradle 래퍼 생성 후 첫 빌드.
