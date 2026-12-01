@@ -17,6 +17,36 @@
 
 ---
 
+## 2026-12-01 — Phase 2-1 할 일(Task) 기능
+- **Phase**: 2-1
+- **Summary**: 할 일 탭 구현. 추가·수정·삭제(소프트 삭제 + 실행 취소 스낵바), 날짜·시작/종료 시간·우선순위·메모 입력, 목록 5종(오늘/Inbox/예정/밀림/완료), 정렬(직접/날짜/우선순위), 밀린 할 일 `오늘로`·`날짜 변경`, 오른쪽 스와이프 완료, 길게 눌러 순서 변경. 자정이 지나면 오늘 날짜가 바뀌어 밀림 판정이 자동 갱신.
+- **Changed files**:
+  - 규칙: `domain/model/Task.kt`, `domain/task/{TaskValidation,SortOrder,TaskListRules}.kt`, `domain/time/CurrentDateProvider.kt`
+  - 데이터: `data/local/task/TaskDao.kt`, `data/task/{TaskRepository,TaskMapper}.kt`
+  - 화면: `ui/tasks/{TasksScreen,TasksViewModel,TaskEditorSheet}.kt`, `ui/components/{TaskRow,DateTimePickers}.kt`, `ui/DateFormatting.kt`, `di/Modules.kt`
+  - 빌드: `libs.versions.toml`, `composeApp/build.gradle.kts` (reorderable, 계측 테스트 설정)
+  - 테스트: `commonTest`의 규칙·Repository·ViewModel·날짜 형식 테스트, `androidInstrumentedTest/.../TaskDaoTest.kt`
+- **Tests / Build**:
+  - `./gradlew :composeApp:assembleDebug` → 성공
+  - `./gradlew :composeApp:testDebugUnitTest` → 44/44 통과 (처음 실행 때 테스트 코드의 기대값 실수로 1개 실패 → 테스트 수정 후 통과)
+  - `./gradlew :composeApp:connectedDebugAndroidTest` (Pixel 7, API 35 에뮬레이터) → `TaskDaoTest` 4/4 통과
+  - 에뮬레이터 수동 확인(사용자, 10개 항목): 추가, 날짜·시간, 입력 검증, Inbox, 완료(체크·스와이프), 드래그 순서 변경·유지, 수정·삭제·실행 취소, 밀린 할 일 `오늘로`, 우선순위 표시·정렬, 다크 모드 → 모두 정상
+- **Decisions**: D-011 순서 변경 라이브러리 `sh.calvin.reorderable` 2.5.1 (`docs/ARCHITECTURE.md` §6). 정렬값은 소수 방식(이동한 항목만 갱신)
+- **Remaining issues**:
+  - 할 일 탭의 `+`는 임시. Phase 2-5에서 모든 탭 공통 빠른 추가로 교체
+  - 순서를 아주 많이 바꾸면 소수 정렬값의 정밀도가 줄어들 수 있음 (필요해지면 재정렬 로직 추가)
+  - 계측 테스트 실행 시 에뮬레이터의 앱이 재설치되어 기존 앱 데이터가 지워질 수 있음
+- **Next**: 커밋 → Phase 2-2 일정(Event)
+
+## 2026-12-01 — Phase 1 실기 확인 완료
+- **Phase**: 1 (완료)
+- **Summary**: 에뮬레이터에서 Phase 1 완료 기준을 사용자가 직접 확인 — 이상 없음. 기존 Pixel 7 AVD(API 36, RAM 2GB)는 부팅 중 `offline` 상태로 멈춰서 삭제 후 Pixel 7 / API 35 / RAM 4GB로 다시 만들어 사용.
+- **Changed files**: 이 로그
+- **Tests / Build**: 수동 확인(사용자) — 오늘 화면·한국어 날짜, 하단 5탭 이동·뒤로가기, 설정 진입·복귀, 라이트/다크 전환, 앱 재시작 후 테마 유지 모두 정상
+- **Decisions**: 개발용 에뮬레이터는 API 35 / x86_64 / RAM 4GB 권장 (API 36 이미지는 이 PC에서 부팅 멈춤)
+- **Remaining issues**: 없음
+- **Next**: `develop`에서 `feature/task-crud` 브랜치 생성 → Phase 2 (PLAN.md §6) Task 로컬 CRUD부터
+
 ## 2026-12-01 — GitHub 원격 저장소 연결
 - **Phase**: 1
 - **Summary**: `origin` = `https://github.com/sjw-log/daytrace.git` 추가. 첫 push는 저장된 GitHub 인증 정보가 잘못돼 실패("Invalid username or token"). 인증 정보가 지워진 뒤 터미널에서 다시 push → 사용자가 브라우저에서 GitHub 로그인 → `main`, `develop` 업로드 성공, 두 브랜치 모두 `origin` 추적 설정.
