@@ -67,6 +67,7 @@ kotlin {
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.androidx.test.runner)
             implementation(libs.androidx.test.ext.junit)
+            implementation(libs.androidx.room.testing)
         }
     }
 }
@@ -92,6 +93,10 @@ android {
         getByName("release") {
             isMinifyEnabled = false
         }
+    }
+    sourceSets {
+        // Migration tests read the exported Room schemas as assets.
+        getByName("androidTest").assets.srcDir("$projectDir/schemas")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
