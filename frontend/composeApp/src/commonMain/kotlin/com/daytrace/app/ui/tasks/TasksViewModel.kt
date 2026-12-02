@@ -121,11 +121,7 @@ class TasksViewModel(
 
     /** Called after a drag ends with the task's new neighbors among draggable tasks. */
     fun moveTask(taskId: String, previousTaskId: String?, nextTaskId: String?) {
-        val tasks = uiState.value.tasks
-        val previous = tasks.firstOrNull { it.id == previousTaskId }?.sortOrder
-        val next = tasks.firstOrNull { it.id == nextTaskId }?.sortOrder
-        viewModelScope.launch {
-            taskRepository.setSortOrder(taskId, SortOrder.between(previous, next))
-        }
+        val sortOrder = SortOrder.forMove(uiState.value.tasks, previousTaskId, nextTaskId)
+        viewModelScope.launch { taskRepository.setSortOrder(taskId, sortOrder) }
     }
 }

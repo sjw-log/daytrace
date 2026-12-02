@@ -1,31 +1,301 @@
 package com.daytrace.app.ui.today
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.daytrace.app.domain.model.Event
+import com.daytrace.app.domain.model.Task
+import com.daytrace.app.domain.task.isReorderable
+import com.daytrace.app.domain.today.TodayOverview
+import com.daytrace.app.ui.components.DaytraceDatePickerDialog
 import com.daytrace.app.ui.components.EmptyState
+import com.daytrace.app.ui.components.EventRow
+import com.daytrace.app.ui.components.OverdueActions
 import com.daytrace.app.ui.components.ScreenScaffold
+import com.daytrace.app.ui.components.SectionHeader
+import com.daytrace.app.ui.components.TaskRow
+import com.daytrace.app.ui.events.EventEditorSheet
 import com.daytrace.app.ui.formatKoreanDate
-import kotlinx.datetime.Clock
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.todayIn
+import com.daytrace.app.ui.tasks.TaskEditorSheet
+import com.daytrace.app.ui.theme.DaytraceTheme
+import kotlinx.datetime.LocalDate
+import org.koin.compose.viewmodel.koinViewModel
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
+
+/** Which editor sheet is open; a null item means "new". */
+private sealed interface EditorTarget {
+    data class ForTask(val task: Task?) : EditorTarget
+    data class ForEvent(val event: Event?) : EditorTarget
+}
 
 @Composable
-fun TodayScreen(onOpenSettings: () -> Unit) {
-    val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
+fun TodayScreen(
+    onOpenSettings: () -> Unit,
+    viewModel: TodayViewModel = koinViewModel(),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    var editorTarget by remember { mutableStateOf<EditorTarget?>(null) }
+    var rescheduleTarget by remember { mutableStateOf<Task?>(null) }
 
-    ScreenScaffold(
-        title = "오늘",
-        subtitle = formatKoreanDate(today),
-        trailingAction = {
-            IconButton(onClick = onOpenSettings) {
-                Icon(Icons.Outlined.Settings, contentDescription = "설정")
-            }
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = "삭제했어요",
+                actionLabel = "실행 취소",
+                duration = SnackbarDuration.Short,
+            )
+            if (result == SnackbarResult.ActionPerformed) viewModel.undoDelete(event)
+        }
+    }
+
+    Scaffold(
+        contentWindowInsets = WindowInsets(0),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        floatingActionButton = {
+            // Temporary: replaced by the global quick-add button in Phase 2-4.
+            AddMenuButton(
+                onAddTask = { editorTarget = EditorTarget.ForTask(null) },
+                onAddEvent = { editorTarget = EditorTarget.ForEvent(null) },
+            )
         },
+    ) { innerPadding ->
+        val today = uiState.today
+        ScreenScaffold(
+            title = "오늘",
+            subtitle = today?.let(::formatKoreanDate),
+            modifier = Modifier.padding(innerPadding),
+            trailingAction = {
+                IconButton(onClick = onOpenSettings) {
+                    Icon(Icons.Outlined.Settings, contentDescription = "설정")
+                }
+            },
+        ) {
+            when {
+                uiState.isLoading || today == null -> Unit
+                uiState.overview.isEmpty -> EmptyState("오늘 일정과 할 일이 아직 없어요\n+ 버튼으로 추가해 보세요")
+                else -> TodayContent(
+                    overview = uiState.overview,
+                    today = today,
+                    onOpenTask = { editorTarget = EditorTarget.ForTask(it) },
+                    onOpenEvent = { editorTarget = EditorTarget.ForEvent(it) },
+                    onToggleCompleted = viewModel::toggleCompleted,
+                    onMoveToToday = { viewModel.moveToToday(it.id) },
+                    onChangeDate = { rescheduleTarget = it },
+                    onMoved = viewModel::moveTask,
+                )
+            }
+        }
+    }
+
+    val today = uiState.today ?: return
+    when (val target = editorTarget) {
+        is EditorTarget.ForTask -> TaskEditorSheet(
+            task = target.task,
+            defaultDate = today,
+            today = today,
+            onSave = { input -> viewModel.saveTask(target.task?.id, input) },
+            onDelete = target.task?.let { task -> { viewModel.deleteTask(task.id) } },
+            onDismiss = { editorTarget = null },
+        )
+        is EditorTarget.ForEvent -> EventEditorSheet(
+            event = target.event,
+            defaultDate = today,
+            defaultStartTime = remember(target) { viewModel.defaultEventStartTime() },
+            today = today,
+            onSave = { input -> viewModel.saveEvent(target.event?.id, input) },
+            onDelete = target.event?.let { event -> { viewModel.deleteEvent(event.id) } },
+            onDismiss = { editorTarget = null },
+        )
+        null -> Unit
+    }
+
+    rescheduleTarget?.let { task ->
+        DaytraceDatePickerDialog(
+            initialDate = today,
+            onConfirm = { date ->
+                viewModel.reschedule(task.id, date)
+                rescheduleTarget = null
+            },
+            onDismiss = { rescheduleTarget = null },
+        )
+    }
+}
+
+@Composable
+private fun AddMenuButton(onAddTask: () -> Unit, onAddEvent: () -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        FloatingActionButton(onClick = { expanded = true }) {
+            Icon(Icons.Outlined.Add, contentDescription = "추가")
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(text = { Text("할 일 추가") }, onClick = {
+                expanded = false
+                onAddTask()
+            })
+            DropdownMenuItem(text = { Text("일정 추가") }, onClick = {
+                expanded = false
+                onAddEvent()
+            })
+        }
+    }
+}
+
+@Composable
+private fun TodayContent(
+    overview: TodayOverview,
+    today: LocalDate,
+    onOpenTask: (Task) -> Unit,
+    onOpenEvent: (Event) -> Unit,
+    onToggleCompleted: (Task) -> Unit,
+    onMoveToToday: (Task) -> Unit,
+    onChangeDate: (Task) -> Unit,
+    onMoved: (taskId: String, previousId: String?, nextId: String?) -> Unit,
+) {
+    var overdueExpanded by remember { mutableStateOf(true) }
+    // Local copy of today's tasks so rows can move under the finger; reset when the database emits.
+    var todayTasks by remember(overview.todayTasks) { mutableStateOf(overview.todayTasks) }
+    val listState = rememberLazyListState()
+    val reorderState = rememberReorderableLazyListState(listState) { from, to ->
+        // Only today's task rows are reorderable, and their keys are the task ids.
+        todayTasks = todayTasks.toMutableList().apply {
+            val fromIndex = indexOfFirst { it.id == from.key }
+            val toIndex = indexOfFirst { it.id == to.key }
+            if (fromIndex >= 0 && toIndex >= 0) add(toIndex, removeAt(fromIndex))
+        }
+    }
+
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 88.dp),
     ) {
-        EmptyState("오늘 할 일이 아직 없어요")
+        if (overview.totalCount > 0) {
+            item(key = "progress") { Progress(overview.completedCount, overview.totalCount) }
+        }
+
+        item(key = "events-header") { SectionHeader("일정", count = overview.events.size.takeIf { it > 0 }) }
+        if (overview.events.isEmpty()) {
+            sectionPlaceholder("events-empty", "오늘 일정이 없어요")
+        } else {
+            items(overview.events, key = { "event-${it.id}" }) { event ->
+                EventRow(event = event, onClick = { onOpenEvent(event) })
+            }
+        }
+
+        if (overview.overdueTasks.isNotEmpty()) {
+            item(key = "overdue-header") {
+                SectionHeader(
+                    title = "밀린 할 일",
+                    count = overview.overdueTasks.size,
+                    color = DaytraceTheme.stateColors.overdue,
+                    expanded = overdueExpanded,
+                    onToggle = { overdueExpanded = !overdueExpanded },
+                )
+            }
+            if (overdueExpanded) {
+                items(overview.overdueTasks, key = { "overdue-${it.id}" }) { task ->
+                    TaskRow(
+                        task = task,
+                        today = today,
+                        isDragging = false,
+                        onToggleCompleted = { onToggleCompleted(task) },
+                        onClick = { onOpenTask(task) },
+                        footer = { OverdueActions(onMoveToToday = { onMoveToToday(task) }, onChangeDate = { onChangeDate(task) }) },
+                    )
+                }
+            }
+        }
+
+        item(key = "tasks-header") { SectionHeader("오늘 할 일", count = overview.totalCount.takeIf { it > 0 }) }
+        if (todayTasks.isEmpty()) {
+            sectionPlaceholder("tasks-empty", "오늘 할 일이 없어요")
+        } else {
+            items(todayTasks, key = { it.id }) { task ->
+                val draggable = task.isReorderable
+                ReorderableItem(reorderState, key = task.id, enabled = draggable) { isDragging ->
+                    TaskRow(
+                        task = task,
+                        today = today,
+                        isDragging = isDragging,
+                        onToggleCompleted = { onToggleCompleted(task) },
+                        onClick = { onOpenTask(task) },
+                        dragHandleModifier = if (draggable) {
+                            Modifier.longPressDraggableHandle(
+                                onDragStopped = {
+                                    val order = todayTasks.filter { it.isReorderable }
+                                    val index = order.indexOfFirst { it.id == task.id }
+                                    onMoved(task.id, order.getOrNull(index - 1)?.id, order.getOrNull(index + 1)?.id)
+                                },
+                            )
+                        } else {
+                            Modifier
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Progress(completed: Int, total: Int) {
+    Column(modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+        Text(
+            text = "할 일 $completed / $total 완료",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        LinearProgressIndicator(
+            progress = { completed.toFloat() / total },
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        )
+    }
+}
+
+private fun LazyListScope.sectionPlaceholder(key: String, message: String) {
+    item(key = key) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(vertical = 12.dp),
+        )
     }
 }
