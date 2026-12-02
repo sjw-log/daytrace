@@ -17,6 +17,25 @@
 
 ---
 
+## 2026-12-02 — Phase 2-2 일정(Event) + 오늘 화면
+- **Phase**: 2-2 (D27: 일정은 별도 탭이 없어 오늘 화면과 함께 구현)
+- **Summary**: 일정 추가·수정·삭제(실행 취소)와 오늘 탭 완성. 오늘 탭 = 진행률(오늘 할 일 완료/전체) → 일정(시간순) → 밀린 할 일(접기, `오늘로`·`날짜 변경`) → 오늘 할 일(스와이프 완료·드래그 순서 변경). `+` 메뉴에서 할 일/일정 추가. 새 일정 시작 시간 기본값은 다음 정각(D28).
+- **Changed files**:
+  - 규칙: `domain/model/Event.kt`, `domain/event/{EventValidation,DefaultEventTime}.kt`, `domain/today/TodayOverview.kt`, `domain/task/SortOrder.kt`(`forMove` 추가), `domain/time/CurrentDateProvider.kt`(`now()` 추가)
+  - 데이터: `data/local/event/{EventEntity,EventDao}.kt`, `data/event/EventRepository.kt`, `data/local/DaytraceDatabase.kt` (**DB v1 → v2, 자동 마이그레이션**), `schemas/.../2.json`(자동 생성)
+  - 화면: `ui/today/{TodayScreen,TodayViewModel}.kt`, `ui/events/EventEditorSheet.kt`, `ui/components/{EventRow,SectionHeader,OptionChip,OverdueActions}.kt` (OptionChip·OverdueActions는 할 일 화면에서 공통으로 분리), `ui/tasks/{TasksViewModel,TaskEditorSheet,TasksScreen}.kt`, `di/Modules.kt`
+  - 빌드: `room-testing` 추가, 계측 테스트에 스키마 assets 연결
+  - 테스트: `EventRulesTest`, `TodayOverviewTest`, `EventRepositoryTest`, `TodayViewModelTest`, `SortOrderTest`(추가), 계측 `EventDaoTest`, `MigrationTest`
+- **Tests / Build**:
+  - `assembleDebug` → 성공
+  - `testDebugUnitTest` → 62/62 통과
+  - `connectedDebugAndroidTest` (Pixel 7, API 35) → 8/8 통과 (할 일 DAO 4, 일정 DAO 2, 마이그레이션 2). 처음 실행에서 마이그레이션 테스트 1개 실패 — 두 테스트가 같은 DB 파일을 써서 생긴 테스트 격리 문제 → 테스트마다 파일 삭제하도록 수정. 한 번은 Gradle이 테스트를 0개 실행하고 끝나서 재실행
+  - 에뮬레이터 앱 데이터를 지키려고 `-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true`로 실행 (테스트 후 앱 삭제 안 함)
+  - 에뮬레이터 수동 확인(사용자, 10개 항목): 기존 할 일 유지(DB 업데이트), 일정 추가·기본 시작 시간·시간순, 종료 시간 오류, 일정 수정·삭제·실행 취소, 오늘 탭 할 일 추가·진행률, 밀린 할 일 접기·`오늘로`, 순서 변경이 할 일 탭에도 반영, 내일 일정 미표시, 다크 모드 → 모두 정상
+- **Decisions**: D27, D28 (`PLAN.md` §10)
+- **Remaining issues**: 자정을 넘기는 일정 미지원. 오늘·할 일 탭의 `+`는 임시(2-4에서 공통 빠른 추가로 교체). 오늘 화면의 습관·메모 섹션은 해당 기능 단계에서 추가
+- **Next**: 커밋 → Phase 2-3 메모(Note)
+
 ## 2026-12-01 — Phase 2-1 할 일(Task) 기능
 - **Phase**: 2-1
 - **Summary**: 할 일 탭 구현. 추가·수정·삭제(소프트 삭제 + 실행 취소 스낵바), 날짜·시작/종료 시간·우선순위·메모 입력, 목록 5종(오늘/Inbox/예정/밀림/완료), 정렬(직접/날짜/우선순위), 밀린 할 일 `오늘로`·`날짜 변경`, 오른쪽 스와이프 완료, 길게 눌러 순서 변경. 자정이 지나면 오늘 날짜가 바뀌어 밀림 판정이 자동 갱신.
