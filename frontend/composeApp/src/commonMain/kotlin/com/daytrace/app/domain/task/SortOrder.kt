@@ -1,5 +1,7 @@
 package com.daytrace.app.domain.task
 
+import com.daytrace.app.domain.model.Task
+
 /**
  * Fractional ordering: moving one item only rewrites that item's value,
  * which keeps sync changes small (docs/DB_SCHEMA.md `sort_order`).
@@ -15,4 +17,10 @@ object SortOrder {
         next == null -> previous + STEP
         else -> (previous + next) / 2
     }
+
+    /** New sort order for a task dropped between [previousTaskId] and [nextTaskId] (null = list edge). */
+    fun forMove(tasks: List<Task>, previousTaskId: String?, nextTaskId: String?): Double = between(
+        previous = tasks.firstOrNull { it.id == previousTaskId }?.sortOrder,
+        next = tasks.firstOrNull { it.id == nextTaskId }?.sortOrder,
+    )
 }

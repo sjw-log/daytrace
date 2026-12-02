@@ -8,6 +8,7 @@ import kotlinx.datetime.Clock
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
@@ -19,7 +20,9 @@ class CurrentDateProvider(
     private val clock: Clock,
     private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) {
-    fun today(): LocalDate = clock.now().toLocalDateTime(timeZone()).date
+    fun now(): LocalDateTime = clock.now().toLocalDateTime(timeZone())
+
+    fun today(): LocalDate = now().date
 
     val currentDate: Flow<LocalDate> = flow {
         while (true) {

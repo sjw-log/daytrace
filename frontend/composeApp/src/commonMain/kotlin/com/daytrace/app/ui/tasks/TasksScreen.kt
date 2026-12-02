@@ -45,6 +45,7 @@ import com.daytrace.app.domain.task.TaskSort
 import com.daytrace.app.domain.task.isReorderable
 import com.daytrace.app.ui.components.DaytraceDatePickerDialog
 import com.daytrace.app.ui.components.EmptyState
+import com.daytrace.app.ui.components.OverdueActions
 import com.daytrace.app.ui.components.ScreenScaffold
 import com.daytrace.app.ui.components.TaskRow
 import kotlinx.datetime.LocalDate
@@ -82,7 +83,7 @@ fun TasksScreen(viewModel: TasksViewModel = koinViewModel()) {
         contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
-            // Temporary: replaced by the global quick-add button in Phase 2-5.
+            // Temporary: replaced by the global quick-add button in Phase 2-4.
             FloatingActionButton(onClick = { editorTarget = EditorTarget(task = null) }) {
                 Icon(Icons.Outlined.Add, contentDescription = "할 일 추가")
             }
@@ -192,15 +193,6 @@ private fun TaskList(
                 )
             }
         }
-    }
-}
-
-/** `오늘로` / `날짜 변경`; completing is the checkbox or a swipe (PLAN.md §1.2). */
-@Composable
-private fun OverdueActions(onMoveToToday: () -> Unit, onChangeDate: () -> Unit) {
-    Row(modifier = Modifier.padding(start = 40.dp, bottom = 4.dp)) {
-        TextButton(onClick = onMoveToToday) { Text("오늘로") }
-        TextButton(onClick = onChangeDate) { Text("날짜 변경") }
     }
 }
 
