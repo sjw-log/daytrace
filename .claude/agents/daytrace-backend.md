@@ -22,6 +22,7 @@ model: opus
 - 기능별 패키지: `auth`, `task`, `event`, `note`, `habit`, `review`, `sync`, `common`
 - Controller(얇게) → Service(트랜잭션·비즈니스 규칙) → Repository. Entity를 API에 직접 노출하지 않고 DTO(record) 사용
 - 모든 조회·수정은 **인증된 userId로 범위 제한** (다른 사용자 데이터 접근 차단 테스트 필수)
+- 보안 규칙은 `docs/CODING_CONVENTIONS.md` "Security Rules"를 따른다. 특히: userId는 토큰에서만 꺼내고 요청 본문·경로 값은 믿지 않음, 남의 리소스는 404, SQL은 바인딩 파라미터만, 에러 응답에 스택 트레이스 없음, CORS 비활성, 토큰·비밀값 로그 금지
 - 동기화 엔티티 공통: UUID id(클라이언트 생성), createdAt/updatedAt(UTC), deletedAt(soft delete), version
 - 날짜/시간: dueDate·startTime은 LocalDate/LocalTime(사용자 로컬), 타임스탬프는 Instant(UTC)
 - 동기화: push는 멱등(같은 요청 재전송 안전), pull은 cursor 기반, 충돌은 LWW(updatedAt) — 상세는 `docs/ARCHITECTURE.md §5`에 먼저 문서화 후 구현

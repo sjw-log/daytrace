@@ -98,7 +98,7 @@ Read the relevant document before working on an area.
 
 ### Before Completing a Task
 
-1. Review the modified code.
+1. Review the modified code, including a security check of the diff against `docs/CODING_CONVENTIONS.md` "Security Rules" (report only real findings).
 2. Run relevant tests.
 3. Run build verification when appropriate.
 4. Check for compilation errors.
@@ -120,6 +120,7 @@ Read the relevant document before working on an area.
 | frontend (run in `frontend/`) | `./gradlew :composeApp:assembleDebug` | `./gradlew :composeApp:testDebugUnitTest` (runs `commonTest` on the JVM; `allTests` needs macOS for iOS) |
 | backend | `./gradlew build` | `./gradlew test` |
 | local stack | `docker compose up -d` | — |
+| infra (run in `infra/terraform/envs/prod`) | `terraform fmt -check -recursive`, `terraform validate` | `terraform plan` (never `apply`/`destroy` without user approval) |
 
 ## Conventions
 

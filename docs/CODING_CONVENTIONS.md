@@ -27,6 +27,51 @@
 - Prefer existing libraries and built-in functionality.
 - Avoid introducing multiple libraries that solve the same problem.
 - Verify library compatibility with Kotlin Multiplatform before adding dependencies.
+- Vet every new dependency: exact artifact name (watch for typosquats), maintained publisher, recent releases, license. Record the reason in `docs/ARCHITECTURE.md` §6.
+- Pin exact versions in `gradle/libs.versions.toml`. No snapshot, dynamic (`+`) or `latest` versions.
+- Use only the repositories already declared in `settings.gradle.kts` (Google, Maven Central, Gradle Plugin Portal).
+
+## Security Rules
+
+<!-- 보안 규칙: 작업을 마치기 전에 이번에 바뀐 코드(diff)만 이 목록으로 점검한다 (CLAUDE.md "Before Completing a Task") -->
+
+Check only the lines you changed. If nothing applies, move on silently. If something does, report file, line, and risk, and apply the smallest fix that keeps the existing conventions. At most two fix passes per change; if it is still unclear, ask before changing behavior.
+
+### Secrets and credentials
+
+- Never hardcode keys, tokens, passwords, private keys, or connection strings in code, Gradle files, manifests, or Terraform.
+- Configuration that is secret comes from environment variables (local), SSM Parameter Store / Secrets Manager (AWS), or GitHub Secrets (CI). Commit only `*.example` files.
+- Never stage `.env*`, `local.properties`, `*.tfvars`, `*.tfstate`, keystores, or key files (they are in `.gitignore`; do not force-add them).
+- Never log secrets, tokens, or Authorization headers.
+
+### Injection and unsafe execution
+
+- Room: SQL only in `@Query` with bound parameters (`:name`). No `@RawQuery` or SQL built by string concatenation or templates from user input.
+- Backend: Spring Data JPA methods or JPQL/native queries with bound parameters only. No string-concatenated SQL.
+- No user input in shell commands, `ProcessBuilder`, or reflection.
+- Do not deserialize untrusted data into arbitrary types; use explicit DTOs with kotlinx.serialization / Jackson.
+- The server never fetches URLs supplied by clients (SSRF).
+
+### Authentication and authorization (backend)
+
+- Every endpoint except `/auth/google` and `/auth/refresh` requires a valid access token.
+- The user id always comes from the verified token, never from the request body, path, or query.
+- Every read and write is scoped to that user id. Another user's resource returns `404`, not `403`, so ids cannot be probed (IDOR).
+- Sync push validates that each changed record belongs to the caller before writing.
+
+### Input validation and data exposure
+
+- Validate every request DTO with Bean Validation (lengths match `docs/DB_SCHEMA.md`, enums, dates).
+- Errors use `ProblemDetail` without stack traces, SQL, or internal class names (`server.error.include-stacktrace=never`).
+- Responses never include other users' data, password-like fields, or refresh tokens beyond the auth endpoints.
+- CORS: disabled (mobile app only). Enable it only for a named web origin if a web client is added.
+- App: HTTPS only (no `usesCleartextTraffic`); do not log note, task, or event content in release builds; keep `android:allowBackup="false"`.
+
+### Infrastructure (Terraform / AWS)
+
+- No `0.0.0.0/0` ingress except 443/80 on the ALB. RDS is never publicly accessible.
+- IAM policies are least-privilege; no `Action: "*"` or `Resource: "*"` unless the AWS API requires it (comment why).
+- S3 buckets block public access and use encryption. Terraform state is never committed.
 
 ## Language-Specific Notes
 
