@@ -52,6 +52,7 @@ private enum class PickerTarget { DATE, START_TIME, END_TIME }
 /**
  * Add / edit a task. Only the title is required; date, time, priority and memo are optional
  * (PLAN.md §1.4). [onSave] returns validation errors, or an empty set when the task was saved.
+ * For a new task, [initial] prefills the form (e.g. what was typed in quick add).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,13 +63,14 @@ fun TaskEditorSheet(
     onSave: (TaskInput) -> Set<TaskValidationError>,
     onDelete: (() -> Unit)?,
     onDismiss: () -> Unit,
+    initial: TaskInput? = null,
 ) {
-    var title by remember { mutableStateOf(task?.title ?: "") }
-    var memo by remember { mutableStateOf(task?.memo ?: "") }
-    var dueDate by remember { mutableStateOf(task?.dueDate ?: defaultDate) }
-    var startTime by remember { mutableStateOf(task?.startTime) }
-    var endTime by remember { mutableStateOf(task?.endTime) }
-    var priority by remember { mutableStateOf(task?.priority ?: Priority.MEDIUM) }
+    var title by remember { mutableStateOf(task?.title ?: initial?.title ?: "") }
+    var memo by remember { mutableStateOf(task?.memo ?: initial?.memo ?: "") }
+    var dueDate by remember { mutableStateOf(if (task != null) task.dueDate else initial?.dueDate ?: defaultDate) }
+    var startTime by remember { mutableStateOf(task?.startTime ?: initial?.startTime) }
+    var endTime by remember { mutableStateOf(task?.endTime ?: initial?.endTime) }
+    var priority by remember { mutableStateOf(task?.priority ?: initial?.priority ?: Priority.MEDIUM) }
     var errors by remember { mutableStateOf(emptySet<TaskValidationError>()) }
     var picker by remember { mutableStateOf<PickerTarget?>(null) }
     val titleFocus = remember { FocusRequester() }
