@@ -76,7 +76,8 @@ Rule: color communicates **state** (done, overdue, priority, event vs task, devi
 | `UndoSnackbar` | "삭제했어요 · 실행 취소", ~4s |
 | `EmptyState` | One line of guidance + one action |
 | `CalendarMonth` | Item count number per day; today and selected date clearly distinct; week starts Sunday |
-| `CalendarWeek` | 7 columns; all-day row on top for untimed tasks; time blocks below |
+| `CalendarWeek` | 7 columns under a tappable date header (tap → day view); all-day row with up to 2 task pills per day, then "+N"; 48dp-per-hour grid with blocks below |
+| `HourGrid` / time block | 44dp hour labels and hairline hour lines. Blocks are placed by minute; overlapping ones split the width. Event = `primaryContainer` card, task = `outline`-bordered card (done = strikethrough). Items without an end are drawn 1 hour |
 | `DayTimeline` | Hour grid; drag block to move, drag bottom edge to resize |
 | `CompletionStat` | Rate for this week / month + delta vs previous period |
 
@@ -94,10 +95,11 @@ Navigation: bottom bar with 5 tabs — Today · Calendar · Tasks · Habits (fla
 - `오늘 정리하기` entry to Daily Review
 
 ### Calendar
-- Header: year over a month title, `‹ 오늘 ›` on the right. The month / week / day switch comes with 3-2b
+- Header: year over a month title, `‹ 오늘 ›` on the right; ‹ › step a month, week or day depending on the view. A 월 / 주 / 일 segmented switch sits under the header
 - Month: 6 Sunday-first weeks (Sunday label in the `overdue` tone), item count under each day; selected = filled accent circle, today = accent ring, other months faded
 - Below the grid: the selected date's list, laid out like Today (시간표 → 할 일 → 메모, no overdue section). `+` adds an event on the selected date
-- Week / day: time blocks; drag to change time in day view
+- Week and day open an hour before now (today) or just before the first item (8:00 when empty)
+- Day: 64dp-per-hour grid, all-day pills on top, one-line hint "길게 눌러 옮기고, 아래 끝을 끌어 시간을 늘려요". Long-press a block and drag to move it (keeps its length); drag the bottom handle to change the end. Times snap to 15 minutes, show live while dragging, and save on release; repeating items move as a series (D19)
 
 ### Tasks
 - Lists: Inbox / Today / Upcoming / Overdue / Done
