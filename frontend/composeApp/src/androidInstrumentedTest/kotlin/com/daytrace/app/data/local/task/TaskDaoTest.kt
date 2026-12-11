@@ -17,6 +17,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Runs the real Room SQL on a device/emulator: `./gradlew :composeApp:connectedDebugAndroidTest`. */
 @RunWith(AndroidJUnit4::class)
@@ -75,6 +76,27 @@ class TaskDaoTest {
     fun findByIdReturnsDeletedRowsForUndo() = runTest {
         dao.upsert(entity("gone", sortOrder = 1.0, deletedAt = now))
         assertEquals(now, dao.findById("gone")!!.deletedAt)
+    }
+
+    @Test
+    fun completionsAreUniquePerTaskAndDateAndDeletedOnesAreHidden() = runTest {
+        dao.upsert(entity("a", sortOrder = 1.0))
+        val date = LocalDate(2026, 12, 11)
+        val completion = TaskCompletionEntity(
+            id = "c1",
+            taskId = "a",
+            occurrenceDate = date,
+            completedAt = now,
+            createdAt = now,
+            updatedAt = now,
+        )
+        dao.upsertCompletion(completion)
+        assertEquals(listOf("c1"), dao.observeCompletions().first().map { it.id })
+        assertEquals("c1", dao.findCompletion("a", date)!!.id)
+
+        dao.upsertCompletion(completion.copy(deletedAt = now))
+        assertTrue(dao.observeCompletions().first().isEmpty())
+        assertEquals(now, dao.findCompletion("a", date)!!.deletedAt, "kept as a tombstone for sync")
     }
 
     @Test

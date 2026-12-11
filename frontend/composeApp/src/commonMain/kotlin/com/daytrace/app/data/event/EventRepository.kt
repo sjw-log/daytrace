@@ -5,8 +5,10 @@ import com.daytrace.app.data.local.event.EventEntity
 import com.daytrace.app.domain.event.validateEventInput
 import com.daytrace.app.domain.model.Event
 import com.daytrace.app.domain.model.EventInput
+import com.daytrace.app.domain.model.Recurrence
+import com.daytrace.app.domain.recurrence.occursOn
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.datetime.Clock
 import kotlinx.datetime.LocalDate
 import kotlin.uuid.Uuid
@@ -17,8 +19,14 @@ class EventRepository(
     private val clock: Clock,
     private val newId: () -> String = { Uuid.random().toString() },
 ) {
+    /** One-off events on [date] plus the occurrences of repeating events that fall on it, by start time. */
     fun observeEventsOn(date: LocalDate): Flow<List<Event>> =
-        eventDao.observeOnDate(date).map { entities -> entities.map { it.toEvent() } }
+        combine(eventDao.observeOnDate(date), eventDao.observeRepeatingStartedBy(date)) { oneOff, repeating ->
+            val occurrences = repeating.map { it.toEvent() }
+                .filter { it.recurrence.occursOn(it.seriesStartDate, date) }
+                .map { it.copy(eventDate = date) }
+            (oneOff.map { it.toEvent() } + occurrences).sortedBy { it.startTime }
+        }
 
     suspend fun addEvent(input: EventInput): String {
         requireValid(input)
@@ -32,6 +40,8 @@ class EventRepository(
                 eventDate = input.eventDate!!,
                 startTime = input.startTime!!,
                 endTime = input.endTime,
+                recurrenceType = input.recurrence.type,
+                recurrenceInterval = input.recurrence.interval,
                 createdAt = now,
                 updatedAt = now,
             ),
@@ -39,6 +49,7 @@ class EventRepository(
         return id
     }
 
+    /** Edits apply to the whole series (PLAN.md D19). */
     suspend fun updateEvent(id: String, input: EventInput) {
         requireValid(input)
         val entity = eventDao.findById(id)?.takeIf { it.deletedAt == null } ?: return
@@ -49,6 +60,8 @@ class EventRepository(
                 eventDate = input.eventDate!!,
                 startTime = input.startTime!!,
                 endTime = input.endTime,
+                recurrenceType = input.recurrence.type,
+                recurrenceInterval = input.recurrence.interval,
                 updatedAt = clock.now(),
                 pendingSync = true,
             ),
@@ -82,4 +95,6 @@ internal fun EventEntity.toEvent() = Event(
     startTime = startTime,
     endTime = endTime,
     createdAt = createdAt,
+    recurrence = Recurrence(recurrenceType, recurrenceInterval),
+    seriesStartDate = eventDate,
 )

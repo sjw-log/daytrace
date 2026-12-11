@@ -96,6 +96,37 @@ class MigrationTest {
     }
 
     @Test
+    fun migrate3To4KeepsDataAndAddsTaskCompletions() {
+        helper.createDatabase(3).use { connection ->
+            connection.execSQL(
+                """
+                INSERT INTO tasks (id, title, dueDate, priority, sortOrder, recurrenceType, createdAt, updatedAt, version, pendingSync)
+                VALUES ('task-1', '스트레칭', '2026-12-11', 'MEDIUM', 1024.0, 'DAILY', 0, 0, 0, 1)
+                """.trimIndent(),
+            )
+            connection.execSQL(
+                """
+                INSERT INTO notes (id, title, content, pinned, createdAt, updatedAt, version, pendingSync)
+                VALUES ('note-1', '장보기', '', 0, 0, 0, 0, 1)
+                """.trimIndent(),
+            )
+        }
+
+        helper.runMigrationsAndValidate(4).use { connection ->
+            assertEquals(listOf("스트레칭"), connection.titles("SELECT title FROM tasks"))
+            assertEquals(listOf("장보기"), connection.titles("SELECT title FROM notes"))
+
+            connection.execSQL(
+                """
+                INSERT INTO task_completions (id, taskId, occurrenceDate, completedAt, createdAt, updatedAt, version, pendingSync)
+                VALUES ('c-1', 'task-1', '2026-12-11', 0, 0, 0, 0, 1)
+                """.trimIndent(),
+            )
+            assertEquals(listOf("2026-12-11"), connection.titles("SELECT occurrenceDate FROM task_completions"))
+        }
+    }
+
+    @Test
     fun migrate1To3InOneGo() {
         helper.createDatabase(1).close()
         helper.runMigrationsAndValidate(3).use { connection ->

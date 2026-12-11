@@ -354,7 +354,7 @@ UI는 항상 **로컬 DB만 구독**하고, 서버 통신은 동기화 계층이
 | **0. 준비** | 결정 확정 | D-001(로컬 DB), 디자인 토큰(라이트/다크), 화면 스펙 초안 | 문서 존재 | pm, design |
 | **1. 기반** | KMP 뼈대 | 프로젝트 생성, 패키지 구조, Koin, 테마(라이트/다크), 하단 5탭 빈 화면, Room 설정 | 에뮬레이터에서 5탭 이동·테마 전환 | mobile |
 | **2. 로컬 MVP** | 혼자 매일 쓰기 | 2-1 할 일(Task) ✅ · 2-2 일정(Event) + Today 화면 ✅ · 2-3 메모(Note: 체크리스트·고정·날짜 연결·검색, D29) ✅ · 2-4 모든 탭 공통 빠른 추가(+) (D27, D33) ✅ | 서버 없이 1주일 실사용 | mobile, design, qa |
-| **3. 핵심 기능 완성** | 플래너다운 사용성 | 자연어 인식, 반복, Calendar 월/주/일 + 드래그, Habits·streak, 메모 → 할 일 변환 | 스펙 일치, 파서·반복 단위 테스트 통과 | mobile, design, qa |
+| **3. 핵심 기능 완성** | 플래너다운 사용성 | 3-1 반복 (D34) · 3-2 Calendar 월/주/일 + 드래그 · 3-3 Habits·streak · 3-4 자연어 빠른 추가 · 3-5 메모 → 할 일 변환 | 스펙 일치, 파서·반복 단위 테스트 통과 | mobile, design, qa |
 | **4. 서버** | 백엔드 구축 | Spring Boot, Flyway 스키마, CRUD API, 구글 로그인 + JWT, Swagger, Testcontainers, docker-compose | `docker compose up` 로컬 기동, 통합 테스트 통과 | backend, devops, qa |
 | **5. 연동·동기화** | 오프라인 우선 | 구글 로그인 화면, Ktor 연동, push/pull 동기화, Daily Review + 완료율 | 비행기 모드 작성 → 복구 시 서버 반영 | mobile, backend, qa |
 | **6. AWS 인프라·배포** (§3.7) | 운영 | **6-1 기반**: Terraform 상태 저장소, VPC, GitHub OIDC 역할, ECR, Budgets · **6-2 서비스**: RDS, ECS Fargate, ALB·ACM·Route 53, 비밀값 · **6-3 운영**: 배포 파이프라인, CloudWatch 알람, 비용 점검, 장애 대응 문서(`docs/RUNBOOK.md`) | 실제 폰 앱이 `https://api.<도메인>`과 동기화, `terraform plan` 변경 없음, `destroy` 후 `apply`로 재현 가능 | devops, backend |
@@ -541,4 +541,5 @@ daytrace-mobile로 PLAN.md §1.11의 아침 요약 알림(WorkManager), 위젯 3
 | D30 | 메모 저장 | 자동 저장(입력 멈춤 0.7초 후 + 화면 닫을 때). 저장 버튼 없음. 빈 새 메모는 저장 안 함, 기존 메모를 비우면 삭제 | ✅ 2026-12-10 |
 | D31 | 인프라 | AWS 2단계 구성: Terraform + VPC + ECS Fargate + RDS + ALB/ACM/Route 53 + CloudWatch, GitHub Actions OIDC 배포. AWS SAA 준비·인프라 직무와 연결 (§3.7). 앱·서버 코드 계획은 그대로, Phase 6 범위만 확대 | ✅ 2026-12-11 |
 | D33 | 빠른 추가 | 모든 탭 공통 `+` → 할 일/일정/메모 토글. 탭별 기본값(오늘: 할 일·오늘, 할 일: 선택 목록 따라 오늘/Inbox, 캘린더: 일정·오늘, 습관: 할 일·Inbox, 메모: 메모). 저장 후 닫힘(연속 입력 없음), "자세히"는 전체 입력창으로 이어서 편집(메모는 먼저 저장 후 편집 화면) | ✅ 2026-12-11 |
+| D34 | 반복 표시 | Phase 3 순서: 반복 → 캘린더 → 습관 → 자연어 → 메모→할 일. 반복 할 일은 목록마다 회차 하나로 표시: 오늘 = 오늘 회차(날짜별 완료), 예정 = 다음 회차 1개, Inbox·밀림·완료에는 안 나옴. 편집은 시작 날짜 기준으로 반복 전체 수정 | ✅ 2026-12-11 |
 | D32 | AWS 비용 원칙 | NAT 게이트웨이 없음(ECS는 퍼블릭 서브넷 + 보안 그룹), RDS 단일 AZ, Budgets 알림 필수, 평소엔 내려 두고 데모·면접 때 올림. Multi-AZ·Auto Scaling·WAF는 선택(3단계) | ✅ 2026-12-11 |

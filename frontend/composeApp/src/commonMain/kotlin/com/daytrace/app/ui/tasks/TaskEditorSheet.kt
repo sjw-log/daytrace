@@ -36,12 +36,14 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import com.daytrace.app.domain.model.Priority
+import com.daytrace.app.domain.model.Recurrence
 import com.daytrace.app.domain.model.Task
 import com.daytrace.app.domain.model.TaskInput
 import com.daytrace.app.domain.task.TaskValidationError
 import com.daytrace.app.ui.components.DaytraceDatePickerDialog
 import com.daytrace.app.ui.components.DaytraceTimePickerDialog
 import com.daytrace.app.ui.components.OptionChip
+import com.daytrace.app.ui.components.RecurrenceChip
 import com.daytrace.app.ui.formatShortDate
 import com.daytrace.app.ui.formatTime
 import kotlinx.datetime.LocalDate
@@ -67,10 +69,12 @@ fun TaskEditorSheet(
 ) {
     var title by remember { mutableStateOf(task?.title ?: initial?.title ?: "") }
     var memo by remember { mutableStateOf(task?.memo ?: initial?.memo ?: "") }
-    var dueDate by remember { mutableStateOf(if (task != null) task.dueDate else initial?.dueDate ?: defaultDate) }
+    // A repeating task opened from a list shows one occurrence; edit the series from its start date.
+    var dueDate by remember { mutableStateOf(if (task != null) task.seriesStartDate else initial?.dueDate ?: defaultDate) }
     var startTime by remember { mutableStateOf(task?.startTime ?: initial?.startTime) }
     var endTime by remember { mutableStateOf(task?.endTime ?: initial?.endTime) }
     var priority by remember { mutableStateOf(task?.priority ?: initial?.priority ?: Priority.MEDIUM) }
+    var recurrence by remember { mutableStateOf(task?.recurrence ?: initial?.recurrence ?: Recurrence.NONE) }
     var errors by remember { mutableStateOf(emptySet<TaskValidationError>()) }
     var picker by remember { mutableStateOf<PickerTarget?>(null) }
     val titleFocus = remember { FocusRequester() }
@@ -80,7 +84,7 @@ fun TaskEditorSheet(
     }
 
     fun save() {
-        errors = onSave(TaskInput(title, memo, dueDate, startTime, endTime, priority))
+        errors = onSave(TaskInput(title, memo, dueDate, startTime, endTime, priority, recurrence))
         if (errors.isEmpty()) onDismiss()
     }
 
@@ -119,10 +123,11 @@ fun TaskEditorSheet(
                     icon = Icons.Outlined.CalendarToday,
                     onClick = { picker = PickerTarget.DATE },
                     onClear = {
-                        // Times only make sense with a date.
+                        // Times and repetition only make sense with a date.
                         dueDate = null
                         startTime = null
                         endTime = null
+                        recurrence = Recurrence.NONE
                     },
                 )
                 if (dueDate != null) {
@@ -145,6 +150,12 @@ fun TaskEditorSheet(
                         onClick = { picker = PickerTarget.END_TIME },
                         onClear = { endTime = null },
                     )
+                }
+                if (dueDate != null) {
+                    RecurrenceChip(recurrence = recurrence, start = dueDate) {
+                        recurrence = it
+                        errors = errors - TaskValidationError.INVALID_REPEAT_INTERVAL - TaskValidationError.REPEAT_WITHOUT_DATE
+                    }
                 }
             }
             val timeError = errors.firstOrNull { it != TaskValidationError.BLANK_TITLE }
@@ -238,4 +249,6 @@ private fun TaskValidationError.message(): String = when (this) {
     TaskValidationError.TIME_WITHOUT_DATE -> "시간을 정하려면 날짜가 필요해요"
     TaskValidationError.END_WITHOUT_START -> "시작 시간을 먼저 정해 주세요"
     TaskValidationError.END_NOT_AFTER_START -> "종료 시간은 시작 시간보다 늦어야 해요"
+    TaskValidationError.REPEAT_WITHOUT_DATE -> "반복하려면 시작 날짜가 필요해요"
+    TaskValidationError.INVALID_REPEAT_INTERVAL -> "반복 간격을 다시 확인해 주세요"
 }

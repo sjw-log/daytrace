@@ -88,8 +88,9 @@ class QuickAddViewModel(
                 EventValidationError.MISSING_DATE -> QuickAddError.MISSING_DATE
                 EventValidationError.MISSING_START_TIME -> QuickAddError.MISSING_TIME
                 EventValidationError.END_NOT_AFTER_START -> QuickAddError.END_NOT_AFTER_START
+                EventValidationError.INVALID_REPEAT_INTERVAL -> null // Quick add has no repeat option yet (Phase 3-4).
             }
-        }.toSet()
+        }.filterNotNull().toSet()
         QuickAddType.NOTE -> if (form.title.isBlank()) setOf(QuickAddError.BLANK_TITLE) else emptySet()
     }
 

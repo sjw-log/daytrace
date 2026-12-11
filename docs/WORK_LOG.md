@@ -17,6 +17,32 @@
 
 ---
 
+## 2026-12-11 — Phase 3-1 반복 (할 일·일정)
+- **Phase**: 3-1 (D34)
+- **Summary**: 할 일·일정에 반복(매일 / 매주 / 매월 / N일마다) 추가. 반복 할 일은 날짜별로 완료를 따로 기록하고, 목록에는 회차 하나로 보임(오늘 = 오늘 회차, 예정 = 다음 회차, 밀림·Inbox·완료 제외). 반복 일정은 날짜마다 회차를 계산해 오늘 탭에 표시. 입력창에 "반복" 칩, 목록에 반복 아이콘. 매월 31일 → 짧은 달은 말일, 윤년 처리
+- **Changed files**:
+  - 규칙: `domain/model/{Priority(Recurrence),Task,Event}.kt`, `domain/recurrence/RecurrenceRules.kt`(신규), `domain/task/{TaskListRules,TaskValidation}.kt`, `domain/event/EventValidation.kt`
+  - 데이터: `data/local/task/{TaskCompletionEntity(신규),TaskDao}.kt`, `data/task/{TaskRepository,TaskMapper}.kt`, `data/local/event/EventDao.kt`, `data/event/EventRepository.kt`, `data/local/DaytraceDatabase.kt` (**DB v3 → v4**, `task_completions`), `schemas/.../4.json`
+  - 화면: `ui/components/{RecurrenceChip(신규),TaskRow,EventRow}.kt`, `ui/RecurrenceFormatting.kt`(신규), `ui/tasks/{TaskEditorSheet,TasksViewModel}.kt`, `ui/events/EventEditorSheet.kt`, `ui/today/TodayViewModel.kt`, `ui/quickadd/QuickAddViewModel.kt`
+  - 테스트: `RecurrenceRulesTest`, `RepeatingTaskListTest`, `RecurrenceRepositoryTest`, `RecurrenceFormattingTest`, `FakeTaskDao`·`FakeEventDao` 갱신, 계측 `TaskDaoTest`(완료 기록), `MigrationTest`(3→4)
+- **Tests / Build**:
+  - `assembleDebug` → 성공, `testDebugUnitTest` → 107/107 통과
+  - `connectedDebugAndroidTest` (Pixel 7, API 35, 앱 삭제 안 함) → 15/15 통과
+  - 보안 점검: 새 쿼리는 바인딩 파라미터만 사용, 로그·비밀값·의존성 추가 없음 → 지적 없음
+  - 에뮬레이터 수동 확인: 사용자 "잘 돼" 확인
+- **Decisions**: D34 (`PLAN.md` §10)
+- **Remaining issues**: "이번 회차만" 수정·건너뛰기 없음(D19, Phase 8). 빠른 추가에는 반복 옵션 없음(3-4 자연어에서 추가). 반복 일정·할 일의 캘린더 표시는 3-2
+- **Next**: 커밋 → 디자인 피드백 → 3-2 캘린더
+
+## 2026-12-11 — 조사: "Inbox에서 추가했는데 Inbox에 안 뜬다"
+- **Phase**: 2-4 확인
+- **Summary**: 에뮬레이터에서 직접 재현(할 일 탭 → Inbox → `+` → 제목 입력 → 완료). 입력창 날짜가 "날짜 없음 (Inbox)"로 잡히고, 저장 후 "Inbox에 추가했어요" 안내와 함께 Inbox 목록에 표시됨 → 현재 빌드에서는 재현되지 않음. 확인용 항목은 삭제해 원래 상태로 되돌림. 오늘 날짜로 저장된 "good", "jib ga gi"는 "오늘" 목록이 선택된 상태(할 일 탭 기본값)에서 추가된 것으로 추정
+- **Changed files**: 이 로그만
+- **Tests / Build**: 수동 재현(adb 입력·화면 캡처). 코드 변경 없음
+- **Decisions**: 없음
+- **Remaining issues**: 사용자가 다시 겪으면 그때의 선택 목록·날짜 칩 상태 확인 필요
+- **Next**: Phase 3-1 반복 계획 승인 대기
+
 ## 2026-12-11 — Phase 2-4 모든 탭 공통 빠른 추가
 - **Phase**: 2-4 (Phase 2 마지막 단계, D33)
 - **Summary**: 탭마다 따로 있던 임시 `+`(할 일 탭 입력창, 오늘 탭 할 일·일정 메뉴, 메모 탭 새 메모)를 공통 빠른 추가로 교체. `할 일 / 일정 / 메모` 토글, 제목 입력 후 엔터로 저장·닫힘, 칩(할 일: 날짜·시간·우선순위 / 일정: 날짜·시작 시간 / 메모: 날짜 연결), "자세히"로 기존 전체 입력창에 이어서 편집. 탭별 기본 종류·날짜 적용, 저장 후 스낵바 안내. 캘린더·습관 탭에도 `+` 생김(화면 자체는 Phase 3).

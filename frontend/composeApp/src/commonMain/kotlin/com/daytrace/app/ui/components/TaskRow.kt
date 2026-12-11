@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -33,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.daytrace.app.domain.model.Priority
 import com.daytrace.app.domain.model.Task
 import com.daytrace.app.domain.task.isOverdue
+import com.daytrace.app.ui.formatRecurrence
 import com.daytrace.app.ui.formatShortDate
 import com.daytrace.app.ui.formatTimeRange
 import com.daytrace.app.ui.theme.DaytraceTheme
@@ -126,13 +128,21 @@ private fun TaskTexts(task: Task, today: LocalDate, modifier: Modifier) {
             task.dueDate?.let { add(formatShortDate(it, today)) }
             task.startTime?.let { add(formatTimeRange(it, task.endTime)) }
         }.joinToString(" · ")
-        if (meta.isNotEmpty() || task.memo != null) {
+        if (meta.isNotEmpty() || task.memo != null || task.isRepeating) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (meta.isNotEmpty()) {
                     Text(
                         text = meta,
                         style = MaterialTheme.typography.bodySmall,
                         color = if (task.isOverdue(today)) DaytraceTheme.stateColors.overdue else secondary,
+                    )
+                }
+                if (task.isRepeating) {
+                    Icon(
+                        Icons.Outlined.Repeat,
+                        contentDescription = formatRecurrence(task.recurrence, task.seriesStartDate),
+                        tint = secondary,
+                        modifier = Modifier.padding(start = 4.dp).size(14.dp),
                     )
                 }
                 if (task.memo != null) {

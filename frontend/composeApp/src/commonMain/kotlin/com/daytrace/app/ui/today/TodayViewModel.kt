@@ -91,7 +91,7 @@ class TodayViewModel(
     }
 
     fun toggleCompleted(task: Task) {
-        viewModelScope.launch { taskRepository.setCompleted(task.id, !task.isCompleted) }
+        viewModelScope.launch { taskRepository.toggleCompletion(task) }
     }
 
     fun moveToToday(taskId: String) {
