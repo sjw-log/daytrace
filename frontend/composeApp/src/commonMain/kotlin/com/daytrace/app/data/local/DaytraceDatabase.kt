@@ -9,6 +9,9 @@ import androidx.room.TypeConverters
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.daytrace.app.data.local.event.EventDao
 import com.daytrace.app.data.local.event.EventEntity
+import com.daytrace.app.data.local.note.NoteChecklistItemEntity
+import com.daytrace.app.data.local.note.NoteDao
+import com.daytrace.app.data.local.note.NoteEntity
 import com.daytrace.app.data.local.task.TaskDao
 import com.daytrace.app.data.local.task.TaskEntity
 import kotlinx.coroutines.Dispatchers
@@ -20,17 +23,19 @@ internal const val DATABASE_FILE_NAME = "daytrace.db"
  * Schema history (exported to `composeApp/schemas/`):
  * 1 — tasks
  * 2 — + events (auto-migration, existing data kept)
+ * 3 — + notes, note_checklist_items (auto-migration)
  */
 @Database(
-    entities = [TaskEntity::class, EventEntity::class],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    entities = [TaskEntity::class, EventEntity::class, NoteEntity::class, NoteChecklistItemEntity::class],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 @TypeConverters(Converters::class)
 @ConstructedBy(DaytraceDatabaseConstructor::class)
 abstract class DaytraceDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
     abstract fun eventDao(): EventDao
+    abstract fun noteDao(): NoteDao
 }
 
 // Room's KSP processor generates the `actual` implementations.
