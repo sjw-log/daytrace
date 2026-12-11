@@ -3,6 +3,7 @@ package com.daytrace.app.ui.today
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.daytrace.app.data.event.EventRepository
+import com.daytrace.app.data.note.NoteRepository
 import com.daytrace.app.data.task.TaskRepository
 import com.daytrace.app.domain.event.EventValidationError
 import com.daytrace.app.domain.event.defaultEventStartTime
@@ -43,14 +44,19 @@ sealed interface TodayEvent {
 class TodayViewModel(
     private val taskRepository: TaskRepository,
     private val eventRepository: EventRepository,
+    private val noteRepository: NoteRepository,
     private val currentDateProvider: CurrentDateProvider,
 ) : ViewModel() {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<TodayUiState> = currentDateProvider.currentDate
         .flatMapLatest { today ->
-            combine(taskRepository.observeTasks(), eventRepository.observeEventsOn(today)) { tasks, events ->
-                TodayUiState(isLoading = false, today = today, overview = buildTodayOverview(tasks, events, today))
+            combine(
+                taskRepository.observeTasks(),
+                eventRepository.observeEventsOn(today),
+                noteRepository.observeNotes(),
+            ) { tasks, events, notes ->
+                TodayUiState(isLoading = false, today = today, overview = buildTodayOverview(tasks, events, today, notes))
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayUiState())
@@ -113,6 +119,11 @@ class TodayViewModel(
             eventRepository.delete(eventId)
             eventChannel.send(TodayEvent.EventDeleted(eventId))
         }
+    }
+
+    /** Undo for a note deleted from the note editor opened here. */
+    fun restoreNote(noteId: String) {
+        viewModelScope.launch { noteRepository.restore(noteId) }
     }
 
     fun undoDelete(event: TodayEvent) {

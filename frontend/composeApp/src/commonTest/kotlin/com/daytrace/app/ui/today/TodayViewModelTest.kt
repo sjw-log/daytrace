@@ -1,6 +1,10 @@
 package com.daytrace.app.ui.today
 
 import com.daytrace.app.data.event.EventRepository
+import com.daytrace.app.data.note.NoteRepository
+import com.daytrace.app.data.note.NoteSaveResult
+import com.daytrace.app.domain.model.NoteDraft
+import com.daytrace.app.testing.FakeNoteDao
 import com.daytrace.app.data.task.TaskRepository
 import com.daytrace.app.domain.event.EventValidationError
 import com.daytrace.app.domain.model.EventInput
@@ -33,8 +37,9 @@ class TodayViewModelTest {
     private val today = LocalDate(2026, 12, 2)
     private val taskRepository = TaskRepository(FakeTaskDao(), clock)
     private val eventRepository = EventRepository(FakeEventDao(), clock)
+    private val noteRepository = NoteRepository(FakeNoteDao(), clock)
     private val viewModel by lazy {
-        TodayViewModel(taskRepository, eventRepository, CurrentDateProvider(clock) { TimeZone.UTC })
+        TodayViewModel(taskRepository, eventRepository, noteRepository, CurrentDateProvider(clock) { TimeZone.UTC })
     }
 
     @BeforeTest
@@ -80,6 +85,20 @@ class TodayViewModelTest {
 
         viewModel.undoDelete(event)
         assertEquals(1, overview().events.size)
+    }
+
+    @Test
+    fun notesLinkedToTodayAppearAndDeletedNoteCanBeRestored() = runTest {
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        val linked = noteRepository.save(null, NoteDraft(title = "오늘 회의록", linkedDate = today)) as NoteSaveResult.Saved
+        noteRepository.save(null, NoteDraft(title = "날짜 없는 메모"))
+
+        assertEquals(listOf("오늘 회의록"), overview().notes.map { it.title })
+
+        noteRepository.delete(linked.noteId)
+        assertTrue(overview().notes.isEmpty())
+        viewModel.restoreNote(linked.noteId)
+        assertEquals(1, overview().notes.size)
     }
 
     @Test

@@ -2,11 +2,13 @@ package com.daytrace.app.domain.today
 
 import com.daytrace.app.testing.BASE_INSTANT
 import com.daytrace.app.testing.event
+import com.daytrace.app.testing.note
 import com.daytrace.app.testing.task
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class TodayOverviewTest {
@@ -48,6 +50,23 @@ class TodayOverviewTest {
 
         assertEquals(1, overview.completedCount)
         assertEquals(2, overview.totalCount)
+    }
+
+    @Test
+    fun notesLinkedToTodayArePinnedFirst() {
+        val overview = buildTodayOverview(
+            tasks = emptyList(),
+            events = emptyList(),
+            today = today,
+            notes = listOf(
+                note("plain", linkedDate = today),
+                note("pinned", linkedDate = today, pinned = true),
+                note("yesterday", linkedDate = yesterday),
+                note("undated"),
+            ),
+        )
+        assertEquals(listOf("pinned", "plain"), overview.notes.map { it.id })
+        assertFalse(overview.isEmpty)
     }
 
     @Test

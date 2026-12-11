@@ -16,6 +16,9 @@ import kotlinx.serialization.Serializable
 @Serializable data object NotesRoute
 @Serializable data object SettingsRoute
 
+/** Full-screen note editor; `noteId == null` creates a new note. */
+@Serializable data class NoteEditorRoute(val noteId: String? = null)
+
 /** Bottom navigation tabs, in display order (PLAN.md §1.1). */
 enum class TopLevelDestination(
     val route: Any,
