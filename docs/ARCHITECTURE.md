@@ -14,7 +14,7 @@ Status: **Draft v0.1** — update as the implementation lands.
 │        ↓            ↓        │        sync push / pull     │        ↓                 │
 │   Local DB (Room)  SyncManager│                            │   PostgreSQL (Flyway)    │
 └──────────────────────────────┘                             └──────────────────────────┘
-                                         Nginx (HTTPS) + Docker Compose on a Linux server
+       Local: Docker Compose · Production: AWS (Route 53 → ALB → ECS Fargate → RDS), see §7
 ```
 
 Principles:
@@ -44,8 +44,8 @@ project/
 │   ├── src/test/java/...
 │   └── Dockerfile
 ├── docker-compose.yml        # local: postgres + backend
-├── infra/                    # nginx, deployment scripts
-└── .github/workflows/        # CI/CD
+├── infra/terraform/          # AWS infrastructure as code (bootstrap, modules, envs/prod)
+└── .github/workflows/        # CI/CD (app build, server test/deploy, terraform plan)
 ```
 
 ## 3. Frontend
@@ -151,3 +151,26 @@ Not synced: device-calendar events (read-only, read from the phone each time), l
 | D-009 | Device calendar is read-only and never stored | Accepted | Avoids duplicate data and sync conflicts with the phone's calendar |
 | D-010 | Recurrence: series row + per-occurrence completions; whole-series edits only | Accepted (MVP) | Simple model; per-occurrence exceptions deferred |
 | D-011 | Drag-to-reorder: `sh.calvin.reorderable` 2.5.1 | Accepted (2026-12-01) | Compose has no built-in list reordering; the library supports Compose Multiplatform and handles auto-scroll and animation. Hand-rolling gives the same UX with more code and risk |
+| D-012 | Production on AWS with Terraform (VPC, ECS Fargate, RDS, ALB) | Accepted (2026-12-11) | Prepares for AWS SAA and infrastructure roles; replaces "single Linux server + Nginx". App and server code unaffected (PLAN.md D31) |
+| D-013 | No NAT gateway: ECS tasks in public subnets, inbound only from the ALB security group; RDS single AZ | Accepted (2026-12-11) | NAT and Multi-AZ are the largest fixed costs for a personal project. A production service would move tasks to private subnets behind NAT and enable Multi-AZ (PLAN.md D32) |
+
+## 7. Production Infrastructure (AWS)
+
+<!-- 운영 인프라. 상세 표와 다이어그램은 PLAN.md §3.7 -->
+
+Detailed design: `PLAN.md` §3.7. Summary:
+
+| Layer | Service | Notes |
+|---|---|---|
+| DNS / TLS | Route 53, ACM | `api.<domain>` |
+| Load balancer | ALB (public subnets, 2 AZ) | HTTPS only, health check on Actuator |
+| Compute | ECS Fargate, ARM64, 1 task | Deployment circuit breaker with rollback |
+| Database | RDS PostgreSQL 16, single AZ, private subnets | Encrypted, 7-day automated backups, no public access |
+| Images | ECR | Tag = git SHA, lifecycle cleanup |
+| Secrets | Secrets Manager (RDS-managed password), SSM Parameter Store | Injected as ECS task secrets |
+| Observability | CloudWatch Logs + alarms → SNS email | ALB 5xx, ECS CPU/memory, RDS CPU/storage |
+| Access | GitHub Actions OIDC role, separate ECS execution/task roles | No long-lived access keys |
+| Cost | AWS Budgets, `Project=daytrace` tags, no NAT gateway | Environment can be destroyed and recreated |
+| IaC | Terraform 1.10+, S3 remote state with native locking | Every resource in code; nothing created by hand |
+
+Backend requirements for this setup: all configuration from environment variables, Actuator health endpoint, JSON logs to stdout, graceful shutdown.

@@ -17,6 +17,34 @@
 
 ---
 
+## 2026-12-11 — AWS 인프라 계획 반영 + 보안 규칙 보강
+- **Phase**: 계획 (Phase 6 범위 변경), 공통 규칙
+- **Summary**:
+  - AWS SAA 준비·인프라 직무 고려로 Phase 6을 "Linux 서버 + Nginx"에서 AWS 2단계 구성(Terraform, VPC, ECS Fargate, RDS, ALB·ACM·Route 53, ECR, CloudWatch, GitHub OIDC)으로 확대. 앱·서버 코드 계획은 그대로.
+  - 사용자가 가져온 보안 체크리스트를 현재 프로젝트와 비교. 코드에는 문제 없음(추적 중인 비밀 파일 없음, 문자열로 만든 SQL 없음, 데이터 로그 없음, `allowBackup=false`). 부족했던 규칙·무시 목록을 보강.
+- **Changed files**: `PLAN.md`(§0, §3.1, §3.7 신설, §4 Phase 6, §5, §6 프롬프트, §8 규칙 11, §9, §10 D31·D32), `docs/ARCHITECTURE.md`(개요, 저장소 구조, D-012·D-013, §7 운영 인프라), `.claude/agents/daytrace-devops.md`(AWS·Terraform 역할로 개편), `.claude/agents/{daytrace-backend,daytrace-qa}.md`(보안 규칙 참조), `docs/CODING_CONVENTIONS.md`(의존성 검증, **Security Rules** 신설), `CLAUDE.md`(완료 전 diff 보안 점검, infra 명령), `.gitignore`(`.env.*`, Terraform 상태·변수, 키 파일), `README.md`
+- **Tests / Build**: 코드 변경 없음 — 빌드·테스트 실행 안 함. `.gitignore`는 `git check-ignore`로 확인(예시 파일은 커밋 가능, `*.tfvars`·`*.tfstate`·`.env.local`·`local.properties`는 무시, 기존 추적 파일 영향 없음)
+- **Decisions**: D31(AWS 인프라), D32(비용 원칙: NAT 없음·단일 AZ·Budgets·평소 내림) / ARCHITECTURE D-012, D-013
+- **Remaining issues**: 실제 월 비용은 Phase 6-1에서 Pricing Calculator로 산정 예정. AWS 계정·도메인·첫 apply 승인은 사용자 몫. Android 12+ 기기 간 이전(D2D)은 `allowBackup=false`만으로 막히지 않음 — 내 데이터를 새 폰으로 옮기는 용도라 현재는 허용, 필요하면 `dataExtractionRules` 추가
+- **Next**: 메모(2-3) 에뮬레이터 확인 → 커밋 → Phase 2-4
+
+## 2026-12-10 — Phase 2-3 메모(Note)
+- **Phase**: 2-3 (D29 범위 확대, D30 자동 저장)
+- **Summary**: 메모 탭과 전체 화면 메모 편집기. 제목·본문·체크리스트(엔터로 다음 항목), 상단 고정, 날짜 연결, 검색(제목·본문·체크리스트), 삭제 후 실행 취소. 저장 버튼 없이 자동 저장. 오늘 탭 맨 아래에 오늘 날짜에 연결된 메모 섹션(최대 3개).
+- **Changed files**:
+  - 규칙: `domain/model/Note.kt`, `domain/note/NoteRules.kt`, `domain/today/TodayOverview.kt`(메모 추가)
+  - 데이터: `data/local/note/{NoteEntities,NoteDao}.kt`, `data/note/NoteRepository.kt`, `data/local/DaytraceDatabase.kt` (**DB v2 → v3, 자동 마이그레이션**), `schemas/.../3.json`(자동 생성)
+  - 화면: `ui/notes/{NotesScreen,NotesViewModel,NoteEditorScreen,NoteEditorViewModel}.kt`, `ui/components/NoteRow.kt`, `ui/today/{TodayScreen,TodayViewModel}.kt`, `navigation/{Routes,DaytraceNavHost}.kt`(편집 화면 경로, 삭제 후 이전 화면에 실행 취소 전달), `ApplicationScope.kt`(화면을 닫은 뒤 마지막 자동 저장용), `di/Modules.kt`
+  - 테스트: `NoteRulesTest`, `NoteRepositoryTest`, `NoteViewModelsTest`, `TodayOverviewTest`·`TodayViewModelTest`(메모 추가), 계측 `NoteDaoTest`, `MigrationTest`(2→3, 1→3 추가)
+- **Tests / Build**:
+  - `assembleDebug` → 성공
+  - `testDebugUnitTest` → 82/82 통과. 처음엔 1개 실패: 자동 저장 신호가 수신 시작 전에 보내지면 사라지는 **실제 버그**를 테스트가 잡음 → 신호를 StateFlow 카운터로 바꿔 수정
+  - `connectedDebugAndroidTest` (Pixel 7, API 35, 앱 삭제 안 함) → 13/13 통과 (할 일 DAO 4, 일정 DAO 2, 메모 DAO 3, 마이그레이션 4)
+  - 에뮬레이터 수동 확인: 사용자가 확인 후 다음 단계 진행을 지시 (항목별 결과는 따로 받지 않음)
+- **Decisions**: D29, D30 (`PLAN.md` §10)
+- **Remaining issues**: 체크리스트 항목 순서 바꾸기 없음. 기존 메모를 모두 지우면 실행 취소 없이 삭제됨. 메모 탭 `+`도 임시(2-4에서 공통 빠른 추가로 교체)
+- **Next**: 에뮬레이터 수동 확인 → 커밋 → Phase 2-4 모든 탭 공통 빠른 추가
+
 ## 2026-12-02 — Phase 2-2 일정(Event) + 오늘 화면
 - **Phase**: 2-2 (D27: 일정은 별도 탭이 없어 오늘 화면과 함께 구현)
 - **Summary**: 일정 추가·수정·삭제(실행 취소)와 오늘 탭 완성. 오늘 탭 = 진행률(오늘 할 일 완료/전체) → 일정(시간순) → 밀린 할 일(접기, `오늘로`·`날짜 변경`) → 오늘 할 일(스와이프 완료·드래그 순서 변경). `+` 메뉴에서 할 일/일정 추가. 새 일정 시작 시간 기본값은 다음 정각(D28).
