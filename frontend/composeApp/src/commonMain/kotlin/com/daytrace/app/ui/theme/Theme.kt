@@ -22,6 +22,7 @@ private val LightColorScheme = lightColorScheme(
     surfaceContainer = LightPalette.surface,
     surfaceContainerLow = LightPalette.surface,
     onSurfaceVariant = LightPalette.textSecondary,
+    outline = LightPalette.outline,
     outlineVariant = LightPalette.divider,
     error = LightPalette.overdue,
 )
@@ -40,6 +41,7 @@ private val DarkColorScheme = darkColorScheme(
     surfaceContainer = DarkPalette.surface,
     surfaceContainerLow = DarkPalette.surface,
     onSurfaceVariant = DarkPalette.textSecondary,
+    outline = DarkPalette.outline,
     outlineVariant = DarkPalette.divider,
     error = DarkPalette.overdue,
 )

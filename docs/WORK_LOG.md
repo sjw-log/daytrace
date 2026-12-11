@@ -17,6 +17,44 @@
 
 ---
 
+## 2026-12-11 — Phase 3-2b 캘린더 주·일 보기 + 드래그
+- **Phase**: 3-2b (D37)
+- **Summary**: 캘린더에 월/주/일 전환 추가. 주간 = 7열 시간 칸 + 종일 줄, 날짜 누르면 일간으로. 일간 = 시간 칸에서 블록을 길게 눌러 옮기고 아래 끝을 끌어 끝 시간 변경(15분 단위, 손을 떼면 저장). 겹치는 블록은 폭을 나눔. ‹ › 는 보기 단위(달/주/날)로 이동
+- **Changed files**:
+  - 신규: `domain/calendar/TimeBlocks.kt`(주 계산, 블록 배치, 옮기기/늘리기 계산), `ui/calendar/{HourGrid,WeekView,DayView}.kt`
+  - 수정: `ui/calendar/{CalendarScreen,CalendarViewModel}.kt`, `domain/today/TodayOverview.kt`(`TimelineEntry.endTime`), `data/task/TaskRepository.kt`·`data/event/EventRepository.kt`(`setTimes`)
+  - 테스트: `TimeBlocksTest`(신규 9개), `TaskRepositoryTest`·`EventRepositoryTest`·`CalendarViewModelTest` 보강
+  - 문서: `PLAN.md` D37, `docs/DESIGN_SYSTEM.md`
+- **Tests / Build**:
+  - `testDebugUnitTest` → 131/131 통과, `assembleDebug` → 성공
+  - 에뮬레이터 DB 테스트: SQL·DAO 변경 없어서 다시 돌리지 않음
+  - 에뮬레이터 확인: 월/주/일 전환, 주간 7열·종일 줄·블록 위치, 일간 블록·끝 손잡이, 지금 시각 근처에서 열림
+  - 드래그: 사용자 할 일(04:00, 끝 시간 없음)을 길게 눌러 05:00으로 옮겨 저장되는 것을 확인한 뒤 04:00으로 되돌림(끝 시간 없음 유지, 오늘 탭에서 04:00 확인). 수정 시각(updatedAt)만 바뀜
+  - **확인 못 함**: 아래 끝 끌기는 사용자 데이터에 끝 시간을 새로 만들게 되어 기기에서 해 보지 않음(단위 테스트로만 확인). 다크 모드 캡처 안 함
+  - 보안 점검: 새 SQL 없음, 저장은 기존 upsert만 사용. 비밀값·로그·의존성 변경 없음
+- **Decisions**: D37 (`PLAN.md` §10)
+- **Remaining issues**: 드래그 중 화면 끝에 닿아도 자동으로 스크롤되지 않음(한 화면 안에서만 옮길 수 있음). 주간에서는 드래그 안 됨(계획대로). 빈 시간 칸을 눌러 바로 추가하는 기능 없음
+- **Next**: 3-3 습관 (사용자 확인 완료: "괜찮네")
+
+## 2026-12-11 — 타임라인 디자인 + Phase 3-2a 캘린더 월간
+- **Phase**: 3-2a (D36)
+- **Summary**: 사용자 피드백("심플하기만 하고 체크박스 위치가 애매")에 따라 할 일·일정 줄을 공통 레일 위에 다시 그림: 둥근 체크, 시간표는 세로 선으로 연결, 일정은 옅은 세이지 카드 + 점, 시간은 제목 위. 캘린더 탭은 A안으로 구현: 일요일 시작 6주 달력(날짜별 할 일+일정 개수, 반복 회차 포함) + 아래에 고른 날짜 목록(오늘 탭과 같은 모양). ‹ 오늘 › 로 달 이동, `+`는 고른 날짜로 일정 추가, 삭제 실행 취소·메모 삭제 실행 취소 지원
+- **Changed files**:
+  - 신규: `domain/calendar/MonthGrid.kt`, `ui/calendar/CalendarViewModel.kt`, `ui/components/{Timeline,DayTimeline}.kt`, `ui/DeletedItem.kt`(Today의 TodayEvent를 공용으로 바꿈)
+  - 수정: `ui/calendar/CalendarScreen.kt`(자리표시 → 실제 화면), `ui/components/{TaskRow,EventRow,OverdueActions}.kt`, `ui/today/{TodayScreen,TodayViewModel}.kt`, `domain/today/TodayOverview.kt`(아무 날짜나 계산, `includeOverdue`), `data/event/EventRepository.kt`·`data/local/event/EventDao.kt`(기간 조회 `observeEventsBetween`), `navigation/DaytraceNavHost.kt`, `di/Modules.kt`, `ui/theme/{Color,Theme}.kt`(`outline` 색)
+  - 삭제: `ui/components/TimeColumn.kt`
+  - 테스트: `MonthGridTest`(신규), `CalendarViewModelTest`(신규), `TodayOverviewTest`·`EventRepositoryTest`·`EventDaoTest`·`TodayViewModelTest` 보강/수정
+  - 문서: `PLAN.md` D36, `docs/DESIGN_SYSTEM.md`
+- **Tests / Build**:
+  - `testDebugUnitTest` → 118/118 통과, `assembleDebug` → 성공
+  - `connectedDebugAndroidTest`(에뮬레이터) → 16/16 통과, 새 기간 조회 SQL 포함
+  - 에뮬레이터 캡처: 오늘 탭 둥근 체크가 시간표·할 일 섹션에서 같은 세로줄에 맞음. 캘린더 월간 개수, 날짜 선택(고른 날 = 채운 원, 오늘 = 테두리), 아래 목록 확인
+  - **확인 못 함**: 사용자 데이터에 시간 있는 항목이 두 개 이상인 날이 없어 세로 선이 실제로 이어지는 모습은 화면으로 보지 못함(사용자 데이터를 바꾸지 않으려고 임시 항목을 넣지 않음). 다크 모드 캡처 안 함
+  - 보안 점검: 새 SQL은 Room 바인딩 파라미터만 사용, 비밀값·로그·의존성 변경 없음
+- **Decisions**: D36 (`PLAN.md` §10)
+- **Remaining issues**: 캘린더에서 달을 좌우로 넘기는 스와이프는 없음(화살표만). `outline` 색을 정하면서 입력칸 테두리 색도 따뜻한 회색으로 바뀜. 앱 아이콘·시작 화면은 아직 기본값
+- **Next**: 사용자 확인 → 3-2b 주·일 타임라인 + 드래그
+
 ## 2026-12-11 — 디자인 다듬기 (리뷰 A·B 반영)
 - **Phase**: 3 진행 중 (D35)
 - **Summary**: 디자인 리뷰 A·B 10개 항목 반영 + 다크 모드 상태 표시줄 버그 수정. 오늘 탭을 "시간표(일정+시간 있는 할 일)" → 밀린 할 일 → "할 일(시간 없음)" → 메모로 재구성, 시간은 공통 왼쪽 열. 진행률은 날짜 줄로 이동, 빈 섹션 안내 축소, 목록 날짜와 같은 날짜 숨김, 탭 헤더 높이 통일, `+` 진한 세이지, 습관 아이콘 불꽃, 빠른 추가 날짜 칩 "날짜 추가" + Inbox 안내, 할 일 칩 개수, 메모 검색창 둥근 바·구분선 제거

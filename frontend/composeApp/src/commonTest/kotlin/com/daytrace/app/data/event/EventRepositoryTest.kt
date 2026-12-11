@@ -1,6 +1,8 @@
 package com.daytrace.app.data.event
 
 import com.daytrace.app.domain.model.EventInput
+import com.daytrace.app.domain.model.Recurrence
+import com.daytrace.app.domain.model.RecurrenceType
 import com.daytrace.app.testing.FakeClock
 import com.daytrace.app.testing.FakeEventDao
 import kotlinx.coroutines.flow.first
@@ -66,5 +68,30 @@ class EventRepositoryTest {
 
         repository.restore(id)
         assertEquals(1, repository.observeEventsOn(today).first().size)
+    }
+
+    @Test
+    fun eventsBetweenExpandRepeatingSeriesIntoOccurrences() = runTest {
+        repository.addEvent(EventInput("주간 회의", LocalDate(2026, 11, 25), LocalTime(10, 0), recurrence = Recurrence(RecurrenceType.WEEKLY)))
+        repository.addEvent(EventInput("병원", LocalDate(2026, 12, 3), LocalTime(9, 0)))
+        repository.addEvent(EventInput("범위 밖", LocalDate(2026, 12, 20), LocalTime(9, 0)))
+
+        val events = repository.observeEventsBetween(LocalDate(2026, 12, 1), LocalDate(2026, 12, 10)).first()
+
+        assertEquals(
+            listOf("주간 회의" to LocalDate(2026, 12, 2), "병원" to LocalDate(2026, 12, 3), "주간 회의" to LocalDate(2026, 12, 9)),
+            events.map { it.title to it.eventDate },
+        )
+    }
+
+    @Test
+    fun setTimesMovesEveryOccurrenceOfARepeatingEvent() = runTest {
+        val id = repository.addEvent(EventInput("주간 회의", today, LocalTime(10, 0), LocalTime(11, 0), recurrence = Recurrence(RecurrenceType.WEEKLY)))
+
+        repository.setTimes(id, LocalTime(14, 0), LocalTime(15, 30))
+
+        val nextWeek = repository.observeEventsOn(LocalDate(2026, 12, 9)).first().single()
+        assertEquals(LocalTime(14, 0) to LocalTime(15, 30), nextWeek.startTime to nextWeek.endTime)
+        assertEquals(today, dao.findById(id)!!.eventDate)
     }
 }

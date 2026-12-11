@@ -61,7 +61,14 @@ fun DaytraceNavHost(navController: NavHostController = rememberNavController()) 
                     onDeletedNoteShown = { entry.savedStateHandle[DELETED_NOTE_ID_KEY] = null },
                 )
             }
-            composable<CalendarRoute> { CalendarScreen(onOpenNote = { navController.navigate(NoteEditorRoute(it)) }) }
+            composable<CalendarRoute> { entry ->
+                val deletedNoteId by entry.deletedNoteIdState()
+                CalendarScreen(
+                    onOpenNote = { navController.navigate(NoteEditorRoute(it)) },
+                    deletedNoteId = deletedNoteId,
+                    onDeletedNoteShown = { entry.savedStateHandle[DELETED_NOTE_ID_KEY] = null },
+                )
+            }
             composable<TasksRoute> { TasksScreen(onOpenNote = { navController.navigate(NoteEditorRoute(it)) }) }
             composable<HabitsRoute> { HabitsScreen(onOpenNote = { navController.navigate(NoteEditorRoute(it)) }) }
             composable<NotesRoute> { entry ->

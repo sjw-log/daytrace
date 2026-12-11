@@ -63,4 +63,19 @@ class EventDaoTest {
         dao.upsert(entity("gone", today, LocalTime(10, 0), deletedAt = now))
         assertEquals(now, dao.findById("gone")!!.deletedAt)
     }
+
+    @Test
+    fun observeBetweenIncludesBothEndsAndSortsByDateThenTime() = runTest {
+        dao.upsert(entity("before", LocalDate(2026, 11, 28), LocalTime(9, 0)))
+        dao.upsert(entity("first-day-late", LocalDate(2026, 11, 29), LocalTime(18, 0)))
+        dao.upsert(entity("first-day-early", LocalDate(2026, 11, 29), LocalTime(8, 0)))
+        dao.upsert(entity("last-day", LocalDate(2027, 1, 9), LocalTime(9, 0)))
+        dao.upsert(entity("after", LocalDate(2027, 1, 10), LocalTime(9, 0)))
+        dao.upsert(entity("gone", today, LocalTime(10, 0), deletedAt = now))
+
+        assertEquals(
+            listOf("first-day-early", "first-day-late", "last-day"),
+            dao.observeBetween(LocalDate(2026, 11, 29), LocalDate(2027, 1, 9)).first().map { it.id },
+        )
+    }
 }

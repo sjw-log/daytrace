@@ -17,6 +17,7 @@ import com.daytrace.app.domain.task.validateTaskInput
 import com.daytrace.app.domain.time.CurrentDateProvider
 import com.daytrace.app.domain.today.TodayOverview
 import com.daytrace.app.domain.today.buildTodayOverview
+import com.daytrace.app.ui.DeletedItem
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -35,11 +36,6 @@ data class TodayUiState(
     val today: LocalDate? = null,
     val overview: TodayOverview = TodayOverview(),
 )
-
-sealed interface TodayEvent {
-    data class TaskDeleted(val taskId: String) : TodayEvent
-    data class EventDeleted(val eventId: String) : TodayEvent
-}
 
 class TodayViewModel(
     private val taskRepository: TaskRepository,
@@ -61,8 +57,8 @@ class TodayViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayUiState())
 
-    private val eventChannel = Channel<TodayEvent>(Channel.BUFFERED)
-    val events: Flow<TodayEvent> = eventChannel.receiveAsFlow()
+    private val eventChannel = Channel<DeletedItem>(Channel.BUFFERED)
+    val events: Flow<DeletedItem> = eventChannel.receiveAsFlow()
 
     fun today(): LocalDate = currentDateProvider.today()
 
@@ -110,14 +106,14 @@ class TodayViewModel(
     fun deleteTask(taskId: String) {
         viewModelScope.launch {
             taskRepository.delete(taskId)
-            eventChannel.send(TodayEvent.TaskDeleted(taskId))
+            eventChannel.send(DeletedItem.Task(taskId))
         }
     }
 
     fun deleteEvent(eventId: String) {
         viewModelScope.launch {
             eventRepository.delete(eventId)
-            eventChannel.send(TodayEvent.EventDeleted(eventId))
+            eventChannel.send(DeletedItem.Event(eventId))
         }
     }
 
@@ -126,11 +122,11 @@ class TodayViewModel(
         viewModelScope.launch { noteRepository.restore(noteId) }
     }
 
-    fun undoDelete(event: TodayEvent) {
+    fun undoDelete(event: DeletedItem) {
         viewModelScope.launch {
             when (event) {
-                is TodayEvent.TaskDeleted -> taskRepository.restore(event.taskId)
-                is TodayEvent.EventDeleted -> eventRepository.restore(event.eventId)
+                is DeletedItem.Task -> taskRepository.restore(event.taskId)
+                is DeletedItem.Event -> eventRepository.restore(event.eventId)
             }
         }
     }

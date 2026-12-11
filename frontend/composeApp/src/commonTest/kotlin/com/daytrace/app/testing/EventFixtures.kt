@@ -30,6 +30,12 @@ class FakeEventDao : EventDao {
             .sortedBy { it.startTime }
     }
 
+    override fun observeBetween(from: LocalDate, to: LocalDate): Flow<List<EventEntity>> = rows.map { map ->
+        map.values
+            .filter { it.deletedAt == null && it.recurrenceType == RecurrenceType.NONE && it.eventDate in from..to }
+            .sortedWith(compareBy<EventEntity> { it.eventDate }.thenBy { it.startTime })
+    }
+
     override fun observeRepeatingStartedBy(date: LocalDate): Flow<List<EventEntity>> = rows.map { map ->
         map.values.filter { it.deletedAt == null && it.recurrenceType != RecurrenceType.NONE && it.eventDate <= date }
     }
