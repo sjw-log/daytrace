@@ -60,7 +60,7 @@ Rule: color communicates **state** (done, overdue, priority, event vs task, devi
 | `EventRow` | Time column + title. No checkbox. Device-calendar variant uses `deviceCalendar` color + small phone icon |
 | `HabitRow` | Name · streak count · one-tap check circle |
 | `SectionHeader` | Title + count + optional collapse |
-| `QuickAddSheet` | Text field (autofocus) + live parsed chips (date, time, repeat, priority) + `할 일 / 일정` toggle + expand for details. Enter = save |
+| `QuickAddSheet` | `할 일 / 일정 / 메모` toggle + text field (autofocus) + option chips (task: date, time, priority cycle; event: date, start time; note: linked date) + `자세히` to the full editor. Enter = save and close. Phase 3 adds live parsed chips (date, time, repeat, priority) |
 | `ParsedChip` | Shows what the parser understood; tap to edit, ✕ to drop and return the words to the title |
 | `OverdueActions` | `오늘로` / `날짜 변경` / `완료` |
 | `UndoSnackbar` | "삭제했어요 · 실행 취소", ~4s |
@@ -102,7 +102,9 @@ Navigation: bottom bar with 5 tabs — Today · Calendar · Tasks · Habits · N
 - Done / not done today, `내일로 옮기기`, one-line reflection, week and month completion rate
 
 ### Quick Add (global FAB)
-- Natural-language input with live parsed chips; no date → Inbox
+- Same `+` on every tab; each tab pre-selects type and date (PLAN.md D33); no date → Inbox
+- Saving shows a short snackbar ("Inbox에 추가했어요", "오늘 일정을 추가했어요")
+- Phase 3: natural-language input with live parsed chips
 
 ### Settings
 - Theme (light / dark), morning summary on/off + time, device calendar on/off, sign out
