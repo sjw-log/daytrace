@@ -56,8 +56,15 @@ Rule: color communicates **state** (done, overdue, priority, event vs task, devi
 
 | Component | Notes |
 |---|---|
-| `TaskRow` | Checkbox · title · optional time / priority marker / repeat icon. Completed = strikethrough + secondary color. Swipe right = complete; long-press = drag to reorder |
-| `EventRow` | Time column + title. No checkbox. Device-calendar variant uses `deviceCalendar` color + small phone icon |
+| `ScreenHeader` (`ScreenScaffold`) | Subtitle line (always reserved, so titles align across tabs) + `displaySmall` title + trailing action. 12dp above and below |
+| `TaskRow` | Checkbox · title · optional date / time / priority marker / repeat icon. The date is omitted when it equals the list's date (e.g. "오늘" lists). On the Today timeline the time moves into a left `TimeColumn`. Completed = strikethrough + secondary color. Swipe right = complete; long-press = drag to reorder |
+| `EventRow` | `TimeColumn` + title. No checkbox. Device-calendar variant uses `deviceCalendar` color + small phone icon |
+| `TimeColumn` | 64dp: start time (labelLarge, accent) over end time (bodySmall, muted). Shared by events and timed tasks so times line up |
+| `QuickAddButton` (FAB) | Solid accent (`primary`) with `onPrimary` icon — capturing is the main action |
+| `FilterChip` (task lists) | Label + unfinished count (`Inbox 2`); "밀림" label uses `overdue` color when its count > 0; Done has no count |
+| `SearchBar` (notes) | Borderless pill on the `divider` tint, search icon, clear button when typing |
+| Section empty hint | `bodySmall`, muted — always quieter than the section title above it |
+| Progress | In the Today date line ("· 할 일 1/3 완료"); a 4dp rounded bar appears under the title once something is done |
 | `HabitRow` | Name · streak count · one-tap check circle |
 | `SectionHeader` | Title + count + optional collapse |
 | `QuickAddSheet` | `할 일 / 일정 / 메모` toggle + text field (autofocus) + option chips (task: date, time, priority cycle; event: date, start time; note: linked date) + `자세히` to the full editor. Enter = save and close. Phase 3 adds live parsed chips (date, time, repeat, priority) |
@@ -77,11 +84,11 @@ Rule: color communicates **state** (done, overdue, priority, event vs task, devi
 
 Each screen spec covers: purpose → layout (top to bottom) → components → states (default / empty / loading / error / long text) → interactions → accessibility.
 
-Navigation: bottom bar with 5 tabs — Today · Calendar · Tasks · Habits · Notes. Global `+` FAB on every tab.
+Navigation: bottom bar with 5 tabs — Today · Calendar · Tasks · Habits (flame icon; the repeat icon means recurrence) · Notes. Global `+` FAB on every tab. Status/navigation bar icons follow the app theme, not the system theme.
 
 ### Today (start screen)
-- Header: date, weekday, progress (done / total tasks), settings icon
-- Sections: Events → Overdue → Today's tasks (timed first, then manual order) → Habits → Notes (max 3)
+- Header: date · weekday · progress, settings icon; thin progress bar once a task is done
+- Sections: 시간표 (events + timed tasks in time order, left time column) → 밀린 할 일 → 할 일 (untimed, manual order, draggable) → Habits (Phase 3-3) → 메모 (max 3)
 - `오늘 정리하기` entry to Daily Review
 
 ### Calendar
