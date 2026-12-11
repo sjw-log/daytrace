@@ -28,6 +28,7 @@ Status: **Draft v0.1** — exact color values and type scale to be finalized by 
 | `accent` | `#5E806A` (sage) | `#9DBFA7` | Primary actions, today marker, progress, selected tab |
 | `accentContainer` | `#E3ECE5` | `#2D3A31` | Selected date, selected chips |
 | `divider` | `#E8E6E2` | `#2E312F` | Separators |
+| `outline` | `#C4C1BA` | `#4F534F` | Open task checks, timeline line, text-field borders |
 | `overdue` | `#B4534B` | `#E08A82` | Overdue state only |
 | `priorityHigh` | `#B8732F` | `#E0A266` | High-priority marker only |
 | `deviceCalendar` | `#6B7F99` | `#9AAFC8` | Read-only events from the phone's calendar |
@@ -57,9 +58,10 @@ Rule: color communicates **state** (done, overdue, priority, event vs task, devi
 | Component | Notes |
 |---|---|
 | `ScreenHeader` (`ScreenScaffold`) | Subtitle line (always reserved, so titles align across tabs) + `displaySmall` title + trailing action. 12dp above and below |
-| `TaskRow` | Checkbox · title · optional date / time / priority marker / repeat icon. The date is omitted when it equals the list's date (e.g. "오늘" lists). On the Today timeline the time moves into a left `TimeColumn`. Completed = strikethrough + secondary color. Swipe right = complete; long-press = drag to reorder |
-| `EventRow` | `TimeColumn` + title. No checkbox. Device-calendar variant uses `deviceCalendar` color + small phone icon |
-| `TimeColumn` | 64dp: start time (labelLarge, accent) over end time (bodySmall, muted). Shared by events and timed tasks so times line up |
+| `TimelineRail` | 44dp leading column shared by every task and event row, so checks and dots line up in all sections. On a timeline it draws a 1.5dp `outline` line through the node to the rows above and below (D36) |
+| `RoundCheck` | Round task check: 22dp circle (40dp touch target), `outline` ring when open, filled accent with a white check when done; overdue tasks use the `overdue` color |
+| `TaskRow` | Rail with `RoundCheck` · title · optional date / time / priority marker / repeat icon. The date is omitted when it equals the list's date. On a timeline the time sits above the title in the accent color. Completed = strikethrough + secondary color. Swipe right = complete; long-press = drag to reorder |
+| `EventRow` | Rail with an accent dot · softly tinted card (`primaryContainer`, 12dp corners) with time above title. No check. Device-calendar variant uses `deviceCalendar` color + small phone icon |
 | `QuickAddButton` (FAB) | Solid accent (`primary`) with `onPrimary` icon — capturing is the main action |
 | `FilterChip` (task lists) | Label + unfinished count (`Inbox 2`); "밀림" label uses `overdue` color when its count > 0; Done has no count |
 | `SearchBar` (notes) | Borderless pill on the `divider` tint, search icon, clear button when typing |
@@ -88,12 +90,13 @@ Navigation: bottom bar with 5 tabs — Today · Calendar · Tasks · Habits (fla
 
 ### Today (start screen)
 - Header: date · weekday · progress, settings icon; thin progress bar once a task is done
-- Sections: 시간표 (events + timed tasks in time order, left time column) → 밀린 할 일 → 할 일 (untimed, manual order, draggable) → Habits (Phase 3-3) → 메모 (max 3)
+- Sections: 시간표 (events + timed tasks in time order, connected by the rail line) → 밀린 할 일 → 할 일 (untimed, manual order, draggable) → Habits (Phase 3-3) → 메모 (max 3)
 - `오늘 정리하기` entry to Daily Review
 
 ### Calendar
-- View switch: month / week / day
-- Month: count per day; tap a day → detail (events → tasks → notes → review)
+- Header: year over a month title, `‹ 오늘 ›` on the right. The month / week / day switch comes with 3-2b
+- Month: 6 Sunday-first weeks (Sunday label in the `overdue` tone), item count under each day; selected = filled accent circle, today = accent ring, other months faded
+- Below the grid: the selected date's list, laid out like Today (시간표 → 할 일 → 메모, no overdue section). `+` adds an event on the selected date
 - Week / day: time blocks; drag to change time in day view
 
 ### Tasks
