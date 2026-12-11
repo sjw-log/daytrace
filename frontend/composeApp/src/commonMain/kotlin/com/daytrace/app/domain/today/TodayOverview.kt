@@ -8,15 +8,39 @@ import com.daytrace.app.domain.task.TaskFilter
 import com.daytrace.app.domain.task.TaskSort
 import com.daytrace.app.domain.task.buildTaskList
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 
-/** What the Today tab shows, section by section (PLAN.md §1.2). Habits come later. */
+/** One row of the Today timeline: anything with a start time today, in time order. */
+sealed interface TimelineEntry {
+    val startTime: LocalTime
+
+    data class EventEntry(val event: Event) : TimelineEntry {
+        override val startTime: LocalTime get() = event.startTime
+    }
+
+    data class TaskEntry(val task: Task) : TimelineEntry {
+        override val startTime: LocalTime get() = task.startTime!!
+    }
+}
+
+/** What the Today tab shows, section by section (PLAN.md §1.2, D35). Habits come later. */
 data class TodayOverview(
     val events: List<Event> = emptyList(),
     val overdueTasks: List<Task> = emptyList(),
+    /** All of today's tasks (timed and untimed); drives progress. */
     val todayTasks: List<Task> = emptyList(),
     /** Notes linked to today; the screen shows the first few. */
     val notes: List<Note> = emptyList(),
 ) {
+    /** Events and timed tasks together, so the day reads as a schedule. */
+    val timeline: List<TimelineEntry>
+        get() = (events.map { TimelineEntry.EventEntry(it) } +
+            todayTasks.filter { it.startTime != null }.map { TimelineEntry.TaskEntry(it) })
+            .sortedBy { it.startTime }
+
+    /** Today's tasks without a time, in the user's own order (draggable). */
+    val untimedTasks: List<Task> get() = todayTasks.filter { it.startTime == null }
+
     /** Progress counts only today's tasks; overdue ones belong to earlier days. */
     val completedCount: Int get() = todayTasks.count { it.isCompleted }
     val totalCount: Int get() = todayTasks.size

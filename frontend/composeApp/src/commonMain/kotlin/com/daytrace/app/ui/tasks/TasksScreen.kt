@@ -36,6 +36,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import com.daytrace.app.ui.theme.DaytraceTheme
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.daytrace.app.domain.model.Task
@@ -105,7 +107,7 @@ fun TasksScreen(
                 if (uiState.canChangeSort) SortMenu(uiState.sort, viewModel::selectSort)
             },
         ) {
-            FilterRow(uiState.filter, viewModel::selectFilter)
+            FilterRow(uiState.filter, uiState.openCounts, viewModel::selectFilter)
             val today = uiState.today
             when {
                 uiState.isLoading || today == null -> Unit
@@ -113,6 +115,8 @@ fun TasksScreen(
                 else -> TaskList(
                     tasks = uiState.tasks,
                     today = today,
+                    // In the "오늘" list every row is today, so rows show only the time (D35).
+                    listDate = today.takeIf { uiState.filter == TaskFilter.TODAY },
                     canReorder = uiState.canReorder,
                     showOverdueActions = uiState.filter == TaskFilter.OVERDUE,
                     onToggleCompleted = viewModel::toggleCompleted,
@@ -154,6 +158,7 @@ fun TasksScreen(
 private fun TaskList(
     tasks: List<Task>,
     today: LocalDate,
+    listDate: LocalDate?,
     canReorder: Boolean,
     showOverdueActions: Boolean,
     onToggleCompleted: (Task) -> Unit,
@@ -183,6 +188,7 @@ private fun TaskList(
                     isDragging = isDragging,
                     onToggleCompleted = { onToggleCompleted(task) },
                     onClick = { onOpen(task) },
+                    listDate = listDate,
                     dragHandleModifier = if (draggable) {
                         Modifier.longPressDraggableHandle(
                             onDragStopped = {
@@ -205,17 +211,23 @@ private fun TaskList(
     }
 }
 
+/** List chips with unfinished counts; a non-empty "밀림" is tinted with the overdue color (D35). */
 @Composable
-private fun FilterRow(selected: TaskFilter, onSelect: (TaskFilter) -> Unit) {
+private fun FilterRow(selected: TaskFilter, openCounts: Map<TaskFilter, Int>, onSelect: (TaskFilter) -> Unit) {
     Row(
         modifier = Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         filterDisplayOrder.forEach { filter ->
+            val count = openCounts[filter] ?: 0
+            val label = if (count > 0) "${filter.label()} $count" else filter.label()
+            val overdueTint = filter == TaskFilter.OVERDUE && count > 0
             FilterChip(
                 selected = filter == selected,
                 onClick = { onSelect(filter) },
-                label = { Text(filter.label()) },
+                label = {
+                    Text(label, color = if (overdueTint) DaytraceTheme.stateColors.overdue else Color.Unspecified)
+                },
             )
         }
     }

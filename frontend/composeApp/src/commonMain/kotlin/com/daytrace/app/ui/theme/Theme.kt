@@ -65,6 +65,7 @@ fun DaytraceTheme(
     darkTheme: Boolean,
     content: @Composable () -> Unit,
 ) {
+    SystemBarAppearance(darkTheme)
     CompositionLocalProvider(LocalStateColors provides if (darkTheme) DarkStateColors else LightStateColors) {
         MaterialTheme(
             colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,

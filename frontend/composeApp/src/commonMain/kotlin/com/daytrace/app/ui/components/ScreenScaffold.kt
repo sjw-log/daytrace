@@ -18,13 +18,17 @@ import androidx.compose.ui.unit.dp
 
 internal val ScreenHorizontalPadding = 20.dp
 
-/** Common top-level screen layout: large title, optional trailing action, then content. */
+/**
+ * Common top-level screen layout: subtitle line, large title, optional trailing action, then content.
+ * The subtitle line is always reserved so the title sits at the same height on every tab (D35).
+ */
 @Composable
 fun ScreenScaffold(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     trailingAction: (@Composable () -> Unit)? = null,
+    belowTitle: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
@@ -33,22 +37,21 @@ fun ScreenScaffold(
             .padding(horizontal = ScreenHorizontalPadding),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 16.dp),
-            verticalAlignment = Alignment.Top,
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                if (subtitle != null) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Text(
+                    text = subtitle.orEmpty(),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Text(text = title, style = MaterialTheme.typography.displaySmall)
             }
             trailingAction?.invoke()
         }
+        belowTitle?.invoke()
         content()
     }
 }

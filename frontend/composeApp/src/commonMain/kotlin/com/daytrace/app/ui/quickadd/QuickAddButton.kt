@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,7 +36,12 @@ fun QuickAddButton(
     var form by remember { mutableStateOf<QuickAddForm?>(null) }
     var detail by remember { mutableStateOf<DetailEditor?>(null) }
 
-    FloatingActionButton(onClick = { form = viewModel.newForm(defaults()) }) {
+    // Capturing is the app's main action, so the button uses the solid accent (DESIGN_SYSTEM.md, D35).
+    FloatingActionButton(
+        onClick = { form = viewModel.newForm(defaults()) },
+        containerColor = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+    ) {
         Icon(Icons.Outlined.Add, contentDescription = "빠른 추가")
     }
 

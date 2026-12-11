@@ -3,7 +3,7 @@ package com.daytrace.app.navigation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Repeat
+import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.StickyNote2
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -28,6 +28,6 @@ enum class TopLevelDestination(
     TODAY(TodayRoute, "오늘", Icons.Outlined.WbSunny),
     CALENDAR(CalendarRoute, "캘린더", Icons.Outlined.CalendarMonth),
     TASKS(TasksRoute, "할 일", Icons.Outlined.CheckCircle),
-    HABITS(HabitsRoute, "습관", Icons.Outlined.Repeat),
+    HABITS(HabitsRoute, "습관", Icons.Outlined.LocalFireDepartment),
     NOTES(NotesRoute, "메모", Icons.Outlined.StickyNote2),
 }

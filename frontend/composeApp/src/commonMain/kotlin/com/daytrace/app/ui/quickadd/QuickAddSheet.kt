@@ -119,7 +119,7 @@ fun QuickAddSheet(
                 when (form.type) {
                     QuickAddType.TASK -> {
                         OptionChip(
-                            label = dateLabel ?: "날짜 없음 (Inbox)",
+                            label = dateLabel ?: "날짜 추가",
                             selected = form.date != null,
                             icon = Icons.Outlined.CalendarToday,
                             onClick = { picker = QuickAddPicker.DATE },
@@ -163,6 +163,13 @@ fun QuickAddSheet(
                         onClear = { update(form.withDate(null)) },
                     )
                 }
+            }
+            if (form.type == QuickAddType.TASK && form.date == null) {
+                Text(
+                    text = "날짜를 정하지 않으면 Inbox에 저장돼요",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             (errors - QuickAddError.BLANK_TITLE).firstOrNull()?.let { error ->
                 Text(error.message(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
