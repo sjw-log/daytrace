@@ -5,9 +5,12 @@ import androidx.lifecycle.viewModelScope
 import com.daytrace.app.data.event.EventRepository
 import com.daytrace.app.data.note.NoteRepository
 import com.daytrace.app.data.task.TaskRepository
+import com.daytrace.app.domain.calendar.DraggedTimes
 import com.daytrace.app.domain.calendar.countItemsByDate
 import com.daytrace.app.domain.calendar.firstOfMonth
+import com.daytrace.app.domain.calendar.minuteOfDay
 import com.daytrace.app.domain.calendar.monthGrid
+import com.daytrace.app.domain.calendar.weekOf
 import com.daytrace.app.domain.event.EventValidationError
 import com.daytrace.app.domain.event.defaultEventStartTime
 import com.daytrace.app.domain.event.validateEventInput
@@ -18,6 +21,7 @@ import com.daytrace.app.domain.model.TaskInput
 import com.daytrace.app.domain.task.TaskValidationError
 import com.daytrace.app.domain.task.validateTaskInput
 import com.daytrace.app.domain.time.CurrentDateProvider
+import com.daytrace.app.domain.today.TimelineEntry
 import com.daytrace.app.domain.today.TodayOverview
 import com.daytrace.app.domain.today.buildTodayOverview
 import com.daytrace.app.ui.DeletedItem
@@ -40,6 +44,8 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.plus
 
+enum class CalendarMode { MONTH, WEEK, DAY }
+
 /** One cell of the month grid. */
 data class CalendarDay(val date: LocalDate, val inMonth: Boolean, val itemCount: Int)
 
@@ -51,12 +57,15 @@ data class CalendarUiState(
     val days: List<CalendarDay> = emptyList(),
     /** What is on the selected date, laid out like the Today tab (no overdue section). */
     val day: TodayOverview = TodayOverview(),
+    val mode: CalendarMode = CalendarMode.MONTH,
+    /** The selected date's Sunday-first week, one overview per day (week view). */
+    val week: List<Pair<LocalDate, TodayOverview>> = emptyList(),
 ) {
     /** First day of the month on screen. */
     val month: LocalDate? get() = selectedDate?.let(::firstOfMonth)
 }
 
-/** Month grid with per-date counts, and the selected date's events, tasks and notes below it (Phase 3-2a). */
+/** Month grid with the selected date's list (3-2a); week and day hour grids with drag to change times (3-2b). */
 class CalendarViewModel(
     private val taskRepository: TaskRepository,
     private val eventRepository: EventRepository,
@@ -66,6 +75,8 @@ class CalendarViewModel(
 
     /** Null until the user picks a date: the selection then follows today, also across midnight. */
     private val pickedDate = MutableStateFlow<LocalDate?>(null)
+
+    private val mode = MutableStateFlow(CalendarMode.MONTH)
 
     private val selection = combine(currentDateProvider.currentDate, pickedDate) { today, picked ->
         today to (picked ?: today)
@@ -83,8 +94,10 @@ class CalendarViewModel(
         gridEvents,
         taskRepository.observeTasks(),
         noteRepository.observeNotes(),
-    ) { (today, selected), (grid, events), tasks, notes ->
+        mode,
+    ) { (today, selected), (grid, events), tasks, notes, mode ->
         // Right after a month change the grid's events still belong to the old month: wait for the new ones.
+        // The grid always holds the selected date's whole week, so the week view needs no query of its own.
         if (selected !in grid) return@combine null
         val counts = countItemsByDate(tasks, events, grid.first(), grid.last())
         CalendarUiState(
@@ -93,6 +106,12 @@ class CalendarViewModel(
             selectedDate = selected,
             days = grid.map { CalendarDay(it, inMonth = it.monthNumber == selected.monthNumber, itemCount = counts[it] ?: 0) },
             day = buildTodayOverview(tasks, events, selected, notes, includeOverdue = false),
+            mode = mode,
+            week = if (mode == CalendarMode.WEEK) {
+                weekOf(selected).map { it to buildTodayOverview(tasks, events, it, includeOverdue = false) }
+            } else {
+                emptyList()
+            },
         )
     }
         .filterNotNull()
@@ -110,13 +129,44 @@ class CalendarViewModel(
         pickedDate.value = date
     }
 
-    fun showPreviousMonth() = showMonthOffset(-1)
+    fun setMode(newMode: CalendarMode) {
+        mode.value = newMode
+    }
 
-    fun showNextMonth() = showMonthOffset(1)
+    /** Week header tap: that date in the day view. */
+    fun openDay(date: LocalDate) {
+        pickedDate.value = date
+        mode.value = CalendarMode.DAY
+    }
+
+    /** ‹ steps by the current view: a month, a week or a day. */
+    fun showPrevious() = step(-1)
+
+    /** › steps by the current view: a month, a week or a day. */
+    fun showNext() = step(1)
+
+    private fun step(direction: Int) = when (mode.value) {
+        CalendarMode.MONTH -> showMonthOffset(direction)
+        CalendarMode.WEEK -> pickedDate.value = selectedDate().plus(7 * direction, DateTimeUnit.DAY)
+        CalendarMode.DAY -> pickedDate.value = selectedDate().plus(direction, DateTimeUnit.DAY)
+    }
 
     /** Back to today; the selection follows the date again. */
     fun showToday() {
         pickedDate.value = null
+    }
+
+    /** Current minute of the day, so the hour grid can open near now. */
+    fun nowMinuteOfDay(): Int = currentDateProvider.now().time.minuteOfDay
+
+    /** Saves the times a drag on the day view ended at (whole series for repeating items, D19). */
+    fun moveEntry(entry: TimelineEntry, times: DraggedTimes) {
+        viewModelScope.launch {
+            when (entry) {
+                is TimelineEntry.TaskEntry -> taskRepository.setTimes(entry.task.id, times.start, times.end)
+                is TimelineEntry.EventEntry -> eventRepository.setTimes(entry.event.id, times.start, times.end)
+            }
+        }
     }
 
     /** Moving months selects today if it is in that month, otherwise the 1st. */

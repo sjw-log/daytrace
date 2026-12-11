@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.datetime.Clock
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlin.uuid.Uuid
 
 /** Local source of truth for events. Same sync bookkeeping as TaskRepository. */
@@ -76,6 +77,13 @@ class EventRepository(
                 pendingSync = true,
             ),
         )
+    }
+
+    /** New times from a calendar drag. A repeating event moves as a whole series (PLAN.md D19). */
+    suspend fun setTimes(id: String, start: LocalTime, end: LocalTime?) {
+        require(end == null || end > start) { "End must be after start" }
+        val entity = eventDao.findById(id)?.takeIf { it.deletedAt == null } ?: return
+        eventDao.upsert(entity.copy(startTime = start, endTime = end, updatedAt = clock.now(), pendingSync = true))
     }
 
     suspend fun delete(id: String) {

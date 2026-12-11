@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.datetime.Clock
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlin.uuid.Uuid
 
 /**
@@ -116,6 +117,12 @@ class TaskRepository(
                 entity.copy(dueDate = date)
             }
         }
+    }
+
+    /** New times from a calendar drag. A repeating task moves as a whole series (PLAN.md D19). */
+    suspend fun setTimes(id: String, start: LocalTime, end: LocalTime?) {
+        require(end == null || end > start) { "End must be after start" }
+        modify(id) { it.copy(startTime = start, endTime = end) }
     }
 
     suspend fun setSortOrder(id: String, sortOrder: Double) {

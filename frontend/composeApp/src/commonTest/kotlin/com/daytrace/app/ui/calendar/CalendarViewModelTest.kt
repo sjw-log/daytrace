@@ -100,18 +100,51 @@ class CalendarViewModelTest {
         backgroundScope.launch { viewModel.uiState.collect {} }
         state(today)
 
-        viewModel.showNextMonth()
+        viewModel.showNext()
         assertEquals(LocalDate(2027, 1, 1), state(LocalDate(2027, 1, 1)).month)
 
-        viewModel.showPreviousMonth()
+        viewModel.showPrevious()
         state(today)
 
-        viewModel.showPreviousMonth()
+        viewModel.showPrevious()
         val november = state(LocalDate(2026, 11, 1))
         assertTrue(november.days.single { it.date == LocalDate(2026, 11, 1) }.inMonth)
         assertTrue(!november.days.single { it.date == LocalDate(2026, 12, 1) }.inMonth)
 
         viewModel.showToday()
         state(today)
+    }
+
+    @Test
+    fun weekViewListsSevenDaysAndArrowsStepByWeekThenDay() = runTest {
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        eventRepository.addEvent(EventInput("병원", LocalDate(2026, 12, 9), LocalTime(9, 0)))
+
+        viewModel.setMode(CalendarMode.WEEK)
+        val week = viewModel.uiState.first { it.mode == CalendarMode.WEEK && it.week.isNotEmpty() }.week
+        assertEquals(LocalDate(2026, 12, 6), week.first().first)
+        assertEquals(7, week.size)
+        assertEquals(listOf("병원"), week.single { it.first == LocalDate(2026, 12, 9) }.second.events.map { it.title })
+
+        viewModel.showNext()
+        state(LocalDate(2026, 12, 18))
+
+        viewModel.openDay(LocalDate(2026, 12, 31))
+        assertEquals(CalendarMode.DAY, state(LocalDate(2026, 12, 31)).mode)
+        viewModel.showNext()
+        // Stepping a day past the month end also moves the grid to January.
+        assertEquals(LocalDate(2027, 1, 1), state(LocalDate(2027, 1, 1)).month)
+    }
+
+    @Test
+    fun movingAnEntrySavesItsNewTimes() = runTest {
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        eventRepository.addEvent(EventInput("병원", today, LocalTime(9, 0), LocalTime(10, 0)))
+        val entry = viewModel.uiState.first { it.day.timeline.isNotEmpty() }.day.timeline.single()
+
+        viewModel.moveEntry(entry, com.daytrace.app.domain.calendar.DraggedTimes(LocalTime(13, 0), LocalTime(14, 30)))
+
+        val moved = viewModel.uiState.first { it.day.events.singleOrNull()?.startTime == LocalTime(13, 0) }.day.events.single()
+        assertEquals(LocalTime(14, 30), moved.endTime)
     }
 }

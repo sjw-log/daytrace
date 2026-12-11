@@ -109,4 +109,19 @@ class TaskRepositoryTest {
 
         assertEquals(listOf(b, a), repository.observeTasks().first().map { it.id })
     }
+
+    @Test
+    fun setTimesMovesTheTaskAndMarksItForSync() = runTest {
+        val id = repository.addTask(TaskInput("운동", dueDate = date, startTime = LocalTime(9, 0)))
+        dao.findById(id)!!.let { dao.upsert(it.copy(pendingSync = false)) }
+
+        repository.setTimes(id, LocalTime(10, 15), LocalTime(11, 0))
+
+        val entity = assertNotNull(dao.findById(id))
+        assertEquals(LocalTime(10, 15), entity.startTime)
+        assertEquals(LocalTime(11, 0), entity.endTime)
+        assertEquals(date, entity.dueDate)
+        assertTrue(entity.pendingSync)
+        assertFailsWith<IllegalArgumentException> { repository.setTimes(id, LocalTime(11, 0), LocalTime(10, 0)) }
+    }
 }

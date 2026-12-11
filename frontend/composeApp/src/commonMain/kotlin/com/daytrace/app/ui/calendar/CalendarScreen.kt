@@ -21,7 +21,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -74,7 +78,7 @@ private sealed interface EditorTarget {
     data class ForEvent(val event: Event) : EditorTarget
 }
 
-/** Month grid on top, the selected date's timeline, tasks and notes below (PLAN.md D20, D36). */
+/** Calendar tab: month grid with the selected date's list, or week / day hour grids (PLAN.md D20, D36, D37). */
 @Composable
 fun CalendarScreen(
     onOpenNote: (noteId: String?) -> Unit,
@@ -120,13 +124,18 @@ fun CalendarScreen(
             subtitle = month?.let { "${it.year}년" },
             modifier = Modifier.padding(innerPadding),
             trailingAction = {
+                val unit = when (uiState.mode) {
+                    CalendarMode.MONTH -> "달"
+                    CalendarMode.WEEK -> "주"
+                    CalendarMode.DAY -> "날"
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = viewModel::showPreviousMonth) {
-                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = "이전 달")
+                    IconButton(onClick = viewModel::showPrevious) {
+                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = "이전 $unit")
                     }
                     TextButton(onClick = viewModel::showToday) { Text("오늘") }
-                    IconButton(onClick = viewModel::showNextMonth) {
-                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = "다음 달")
+                    IconButton(onClick = viewModel::showNext) {
+                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = "다음 $unit")
                     }
                 }
             },
@@ -134,17 +143,42 @@ fun CalendarScreen(
             val today = uiState.today
             val selected = uiState.selectedDate
             if (uiState.isLoading || today == null || selected == null) return@ScreenScaffold
-            MonthGrid(days = uiState.days, today = today, selected = selected, onSelect = viewModel::select)
-            HorizontalDivider(color = DaytraceTheme.stateColors.divider, modifier = Modifier.padding(top = 8.dp))
-            DayList(
-                day = uiState.day,
-                date = selected,
-                today = today,
-                onOpenTask = { editorTarget = EditorTarget.ForTask(it) },
-                onOpenEvent = { editorTarget = EditorTarget.ForEvent(it) },
-                onOpenNote = { onOpenNote(it.id) },
-                onToggleCompleted = viewModel::toggleCompleted,
-            )
+            val openTask: (Task) -> Unit = { editorTarget = EditorTarget.ForTask(it) }
+            val openEvent: (Event) -> Unit = { editorTarget = EditorTarget.ForEvent(it) }
+            ModeSwitch(selected = uiState.mode, onSelect = viewModel::setMode)
+            when (uiState.mode) {
+                CalendarMode.MONTH -> {
+                    MonthGrid(days = uiState.days, today = today, selected = selected, onSelect = viewModel::select)
+                    HorizontalDivider(color = DaytraceTheme.stateColors.divider, modifier = Modifier.padding(top = 8.dp))
+                    DayList(
+                        day = uiState.day,
+                        date = selected,
+                        today = today,
+                        onOpenTask = openTask,
+                        onOpenEvent = openEvent,
+                        onOpenNote = { onOpenNote(it.id) },
+                        onToggleCompleted = viewModel::toggleCompleted,
+                    )
+                }
+                CalendarMode.WEEK -> WeekView(
+                    week = uiState.week,
+                    today = today,
+                    selected = selected,
+                    nowMinute = remember(today) { viewModel.nowMinuteOfDay() },
+                    onOpenDay = viewModel::openDay,
+                    onOpenTask = openTask,
+                    onOpenEvent = openEvent,
+                )
+                CalendarMode.DAY -> DayView(
+                    date = selected,
+                    day = uiState.day,
+                    today = today,
+                    nowMinute = remember(today) { viewModel.nowMinuteOfDay() },
+                    onOpenTask = openTask,
+                    onOpenEvent = openEvent,
+                    onMove = viewModel::moveEntry,
+                )
+            }
         }
     }
 
@@ -299,6 +333,31 @@ private fun DayList(
             item(key = "notes-header") { SectionHeader("메모", count = day.notes.size) }
             items(day.notes, key = { "note-${it.id}" }) { note ->
                 NoteRow(note = note, today = today, onClick = { onOpenNote(note) })
+            }
+        }
+    }
+}
+
+/** 월 / 주 / 일 switch under the header (D37). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ModeSwitch(selected: CalendarMode, onSelect: (CalendarMode) -> Unit) {
+    val modes = CalendarMode.entries
+    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+        modes.forEachIndexed { index, mode ->
+            SegmentedButton(
+                selected = selected == mode,
+                onClick = { onSelect(mode) },
+                shape = SegmentedButtonDefaults.itemShape(index, modes.size),
+                icon = {},
+            ) {
+                Text(
+                    when (mode) {
+                        CalendarMode.MONTH -> "월"
+                        CalendarMode.WEEK -> "주"
+                        CalendarMode.DAY -> "일"
+                    },
+                )
             }
         }
     }

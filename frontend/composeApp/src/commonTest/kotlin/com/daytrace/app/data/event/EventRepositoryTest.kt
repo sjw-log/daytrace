@@ -83,4 +83,15 @@ class EventRepositoryTest {
             events.map { it.title to it.eventDate },
         )
     }
+
+    @Test
+    fun setTimesMovesEveryOccurrenceOfARepeatingEvent() = runTest {
+        val id = repository.addEvent(EventInput("주간 회의", today, LocalTime(10, 0), LocalTime(11, 0), recurrence = Recurrence(RecurrenceType.WEEKLY)))
+
+        repository.setTimes(id, LocalTime(14, 0), LocalTime(15, 30))
+
+        val nextWeek = repository.observeEventsOn(LocalDate(2026, 12, 9)).first().single()
+        assertEquals(LocalTime(14, 0) to LocalTime(15, 30), nextWeek.startTime to nextWeek.endTime)
+        assertEquals(today, dao.findById(id)!!.eventDate)
+    }
 }

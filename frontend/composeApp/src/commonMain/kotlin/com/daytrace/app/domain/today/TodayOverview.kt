@@ -13,13 +13,16 @@ import kotlinx.datetime.LocalTime
 /** One row of the Today timeline: anything with a start time today, in time order. */
 sealed interface TimelineEntry {
     val startTime: LocalTime
+    val endTime: LocalTime?
 
     data class EventEntry(val event: Event) : TimelineEntry {
         override val startTime: LocalTime get() = event.startTime
+        override val endTime: LocalTime? get() = event.endTime
     }
 
     data class TaskEntry(val task: Task) : TimelineEntry {
         override val startTime: LocalTime get() = task.startTime!!
+        override val endTime: LocalTime? get() = task.endTime
     }
 }
 
