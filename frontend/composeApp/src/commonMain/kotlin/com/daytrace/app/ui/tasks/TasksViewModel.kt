@@ -30,6 +30,8 @@ data class TasksUiState(
     val sort: TaskSort = TaskFilter.TODAY.defaultSort(),
     val today: LocalDate? = null,
     val tasks: List<Task> = emptyList(),
+    /** Unfinished items per list, shown on the filter chips (Done has no count). */
+    val openCounts: Map<TaskFilter, Int> = emptyMap(),
 ) {
     /** Dragging only makes sense where the user's own order is what's shown. */
     val canReorder: Boolean
@@ -63,6 +65,9 @@ class TasksViewModel(
             sort = sort,
             today = today,
             tasks = buildTaskList(tasks, filter, sort, today),
+            openCounts = TaskFilter.entries.filter { it != TaskFilter.DONE }.associateWith { listFilter ->
+                buildTaskList(tasks, listFilter, listFilter.defaultSort(), today).count { !it.isCompleted }
+            },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TasksUiState())
 

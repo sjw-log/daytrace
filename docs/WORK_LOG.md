@@ -17,6 +17,28 @@
 
 ---
 
+## 2026-12-11 — 디자인 다듬기 (리뷰 A·B 반영)
+- **Phase**: 3 진행 중 (D35)
+- **Summary**: 디자인 리뷰 A·B 10개 항목 반영 + 다크 모드 상태 표시줄 버그 수정. 오늘 탭을 "시간표(일정+시간 있는 할 일)" → 밀린 할 일 → "할 일(시간 없음)" → 메모로 재구성, 시간은 공통 왼쪽 열. 진행률은 날짜 줄로 이동, 빈 섹션 안내 축소, 목록 날짜와 같은 날짜 숨김, 탭 헤더 높이 통일, `+` 진한 세이지, 습관 아이콘 불꽃, 빠른 추가 날짜 칩 "날짜 추가" + Inbox 안내, 할 일 칩 개수, 메모 검색창 둥근 바·구분선 제거
+- **Changed files**: `domain/today/TodayOverview.kt`(timeline·untimedTasks), `ui/today/TodayScreen.kt`, `ui/components/{ScreenScaffold,TaskRow,EventRow,NoteRow,TimeColumn(신규)}.kt`, `ui/tasks/{TasksScreen,TasksViewModel}.kt`, `ui/notes/NotesScreen.kt`, `ui/quickadd/{QuickAddButton,QuickAddSheet}.kt`, `navigation/Routes.kt`, `ui/theme/{Theme,SystemBars(신규)}.kt` + `androidMain`/`iosMain` `SystemBars`, 테스트 `TodayOverviewTest`·`TasksViewModelTest`, 문서 `PLAN.md`(D35)·`docs/DESIGN_SYSTEM.md`
+- **Tests / Build**:
+  - `assembleDebug` → 성공, `testDebugUnitTest` → 109/109 통과
+  - DB·DAO 변경 없음 → 에뮬레이터 DB 테스트는 다시 돌리지 않음
+  - 에뮬레이터 캡처로 라이트·다크 확인: 오늘·할 일·메모·빠른 추가 화면 의도대로, 다크 모드 상태 표시줄 아이콘이 어두운 색으로 안 보이던 문제 발견 → 수정 후 흰색으로 보이는 것 확인. 확인용으로 바꾼 테마는 라이트로 되돌림
+  - 보안 점검: 쿼리·로그·비밀값·의존성 변경 없음
+- **Decisions**: D35 (`PLAN.md` §10)
+- **Remaining issues**: 앱 아이콘이 기본 안드로이드 아이콘(시작 화면에도 보임) — 별도 작업 필요. 시간표의 할 일 체크박스는 시간 열만큼 들여써져 아래 "할 일" 섹션과 가로 위치가 다름(의도: 시간 축 우선)
+- **Next**: 앱 아이콘·시작 화면 → 3-2 캘린더 (사용자 확인 완료: "더 괜찮은 거 같네")
+
+## 2026-12-11 — 디자인 리뷰 (Phase 3-1 시점)
+- **Phase**: 3 진행 중
+- **Summary**: 에뮬레이터 화면(오늘, 할 일 오늘·예정, 메모, 빠른 추가)을 캡처해 DESIGN_SYSTEM 원칙과 비교. 반복 아이콘과 습관 탭 아이콘 중복, 오늘 탭의 위계 역전(빈 섹션 안내가 섹션 제목보다 큼), 목록마다 반복되는 "오늘" 표시, 탭마다 다른 헤더 높이, 시간 표시 위치 불일치(일정은 왼쪽 열, 할 일은 아래 줄), 약한 `+` 대비, 메모 검색창·구분선 스타일 불일치 등 정리
+- **Changed files**: 이 로그만 (반복 기능 커밋·병합·push 후 진행)
+- **Tests / Build**: 화면 캡처만, 코드 변경 없음
+- **Decisions**: 없음 (적용 범위는 사용자 결정 대기)
+- **Remaining issues**: 피드백 중 적용할 항목 선택 필요
+- **Next**: 선택한 디자인 수정 → 3-2 캘린더
+
 ## 2026-12-11 — Phase 3-1 반복 (할 일·일정)
 - **Phase**: 3-1 (D34)
 - **Summary**: 할 일·일정에 반복(매일 / 매주 / 매월 / N일마다) 추가. 반복 할 일은 날짜별로 완료를 따로 기록하고, 목록에는 회차 하나로 보임(오늘 = 오늘 회차, 예정 = 다음 회차, 밀림·Inbox·완료 제외). 반복 일정은 날짜마다 회차를 계산해 오늘 탭에 표시. 입력창에 "반복" 칩, 목록에 반복 아이콘. 매월 31일 → 짧은 달은 말일, 윤년 처리

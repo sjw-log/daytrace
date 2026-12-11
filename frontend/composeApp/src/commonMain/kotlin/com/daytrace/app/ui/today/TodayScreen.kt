@@ -1,6 +1,11 @@
 package com.daytrace.app.ui.today
 
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,7 +19,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -36,6 +40,7 @@ import com.daytrace.app.domain.model.Event
 import com.daytrace.app.domain.model.Note
 import com.daytrace.app.domain.model.Task
 import com.daytrace.app.domain.task.isReorderable
+import com.daytrace.app.domain.today.TimelineEntry
 import com.daytrace.app.domain.today.TodayOverview
 import com.daytrace.app.ui.components.DaytraceDatePickerDialog
 import com.daytrace.app.ui.components.EmptyState
@@ -109,14 +114,24 @@ fun TodayScreen(
         },
     ) { innerPadding ->
         val today = uiState.today
+        val overview = uiState.overview
         ScreenScaffold(
             title = "오늘",
-            subtitle = today?.let(::formatKoreanDate),
+            subtitle = today?.let { date ->
+                // Progress lives in the date line; the bar only appears once something is done (D35).
+                val progress = if (overview.totalCount > 0) " · 할 일 ${overview.completedCount}/${overview.totalCount} 완료" else ""
+                formatKoreanDate(date) + progress
+            },
             modifier = Modifier.padding(innerPadding),
             trailingAction = {
                 IconButton(onClick = onOpenSettings) {
                     Icon(Icons.Outlined.Settings, contentDescription = "설정")
                 }
+            },
+            belowTitle = if (overview.completedCount > 0) {
+                { ProgressBar(overview.completedCount.toFloat() / overview.totalCount) }
+            } else {
+                null
             },
         ) {
             when {
@@ -185,12 +200,12 @@ private fun TodayContent(
     onMoved: (taskId: String, previousId: String?, nextId: String?) -> Unit,
 ) {
     var overdueExpanded by remember { mutableStateOf(true) }
-    // Local copy of today's tasks so rows can move under the finger; reset when the database emits.
-    var todayTasks by remember(overview.todayTasks) { mutableStateOf(overview.todayTasks) }
+    // Local copy of the untimed tasks so rows can move under the finger; reset when the database emits.
+    var untimedTasks by remember(overview.untimedTasks) { mutableStateOf(overview.untimedTasks) }
     val listState = rememberLazyListState()
     val reorderState = rememberReorderableLazyListState(listState) { from, to ->
-        // Only today's task rows are reorderable, and their keys are the task ids.
-        todayTasks = todayTasks.toMutableList().apply {
+        // Only untimed task rows are reorderable, and their keys are the task ids.
+        untimedTasks = untimedTasks.toMutableList().apply {
             val fromIndex = indexOfFirst { it.id == from.key }
             val toIndex = indexOfFirst { it.id == to.key }
             if (fromIndex >= 0 && toIndex >= 0) add(toIndex, removeAt(fromIndex))
@@ -202,16 +217,30 @@ private fun TodayContent(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 88.dp),
     ) {
-        if (overview.totalCount > 0) {
-            item(key = "progress") { Progress(overview.completedCount, overview.totalCount) }
-        }
-
-        item(key = "events-header") { SectionHeader("일정", count = overview.events.size.takeIf { it > 0 }) }
-        if (overview.events.isEmpty()) {
-            sectionPlaceholder("events-empty", "오늘 일정이 없어요")
+        // Events and timed tasks share one time column so the day reads as a schedule (D35).
+        val timeline = overview.timeline
+        item(key = "timeline-header") { SectionHeader("시간표", count = timeline.size.takeIf { it > 0 }) }
+        if (timeline.isEmpty()) {
+            sectionPlaceholder("timeline-empty", "시간이 정해진 일정이나 할 일이 없어요")
         } else {
-            items(overview.events, key = { "event-${it.id}" }) { event ->
-                EventRow(event = event, onClick = { onOpenEvent(event) })
+            items(timeline, key = { entry ->
+                when (entry) {
+                    is TimelineEntry.EventEntry -> "event-${entry.event.id}"
+                    is TimelineEntry.TaskEntry -> "timed-${entry.task.id}"
+                }
+            }) { entry ->
+                when (entry) {
+                    is TimelineEntry.EventEntry -> EventRow(event = entry.event, onClick = { onOpenEvent(entry.event) })
+                    is TimelineEntry.TaskEntry -> TaskRow(
+                        task = entry.task,
+                        today = today,
+                        isDragging = false,
+                        onToggleCompleted = { onToggleCompleted(entry.task) },
+                        onClick = { onOpenTask(entry.task) },
+                        listDate = today,
+                        showTimeColumn = true,
+                    )
+                }
             }
         }
 
@@ -239,11 +268,11 @@ private fun TodayContent(
             }
         }
 
-        item(key = "tasks-header") { SectionHeader("오늘 할 일", count = overview.totalCount.takeIf { it > 0 }) }
-        if (todayTasks.isEmpty()) {
-            sectionPlaceholder("tasks-empty", "오늘 할 일이 없어요")
+        item(key = "tasks-header") { SectionHeader("할 일", count = untimedTasks.size.takeIf { it > 0 }) }
+        if (untimedTasks.isEmpty()) {
+            sectionPlaceholder("tasks-empty", "시간을 정하지 않은 오늘 할 일이 없어요")
         } else {
-            items(todayTasks, key = { it.id }) { task ->
+            items(untimedTasks, key = { it.id }) { task ->
                 val draggable = task.isReorderable
                 ReorderableItem(reorderState, key = task.id, enabled = draggable) { isDragging ->
                     TaskRow(
@@ -252,10 +281,11 @@ private fun TodayContent(
                         isDragging = isDragging,
                         onToggleCompleted = { onToggleCompleted(task) },
                         onClick = { onOpenTask(task) },
+                        listDate = today,
                         dragHandleModifier = if (draggable) {
                             Modifier.longPressDraggableHandle(
                                 onDragStopped = {
-                                    val order = todayTasks.filter { it.isReorderable }
+                                    val order = untimedTasks.filter { it.isReorderable }
                                     val index = order.indexOfFirst { it.id == task.id }
                                     onMoved(task.id, order.getOrNull(index - 1)?.id, order.getOrNull(index + 1)?.id)
                                 },
@@ -283,28 +313,34 @@ private fun TodayContent(
 /** PLAN.md §1.2: the Today screen previews at most three of today's notes. */
 private const val MAX_TODAY_NOTES = 3
 
+/** Thin, rounded bar under the title; shown only once at least one task is done (D35). */
 @Composable
-private fun Progress(completed: Int, total: Int) {
-    Column(modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
-        Text(
-            text = "할 일 $completed / $total 완료",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        LinearProgressIndicator(
-            progress = { completed.toFloat() / total },
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+private fun ProgressBar(fraction: Float) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp)
+            .height(4.dp)
+            .clip(RoundedCornerShape(2.dp))
+            .background(DaytraceTheme.stateColors.divider),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                .fillMaxHeight()
+                .background(MaterialTheme.colorScheme.primary),
         )
     }
 }
 
+/** Empty-section hint: smaller and quieter than the section title above it (D35). */
 private fun LazyListScope.sectionPlaceholder(key: String, message: String) {
     item(key = key) {
         Text(
             text = message,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(vertical = 12.dp),
+            modifier = Modifier.padding(vertical = 8.dp),
         )
     }
 }

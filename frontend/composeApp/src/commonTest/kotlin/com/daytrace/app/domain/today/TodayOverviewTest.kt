@@ -70,6 +70,31 @@ class TodayOverviewTest {
     }
 
     @Test
+    fun timelineMergesEventsAndTimedTasksByTime() {
+        val overview = buildTodayOverview(
+            tasks = listOf(
+                task("timed", dueDate = today, startTime = LocalTime(10, 0)),
+                task("untimed", dueDate = today),
+            ),
+            events = listOf(
+                event("late", today, LocalTime(15, 0)),
+                event("early", today, LocalTime(9, 0)),
+            ),
+            today = today,
+        )
+
+        val timelineIds = overview.timeline.map { entry ->
+            when (entry) {
+                is TimelineEntry.EventEntry -> entry.event.id
+                is TimelineEntry.TaskEntry -> entry.task.id
+            }
+        }
+        assertEquals(listOf("early", "timed", "late"), timelineIds)
+        assertEquals(listOf("untimed"), overview.untimedTasks.map { it.id })
+        assertEquals(2, overview.totalCount, "progress still counts timed and untimed tasks")
+    }
+
+    @Test
     fun emptyWhenNothingIsScheduled() {
         assertTrue(buildTodayOverview(listOf(task("inbox")), emptyList(), today).isEmpty)
     }

@@ -12,8 +12,12 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.ui.graphics.Color
+import com.daytrace.app.ui.theme.DaytraceTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -72,7 +76,8 @@ fun NotesScreen(
         ScreenScaffold(title = "메모", modifier = Modifier.padding(innerPadding)) {
             val today = uiState.today
             if (uiState.hasAnyNotes) {
-                OutlinedTextField(
+                // Borderless pill on a quiet tint: lighter than an outlined box (DESIGN_SYSTEM.md, D35).
+                TextField(
                     value = uiState.query,
                     onValueChange = viewModel::updateQuery,
                     placeholder = { Text("메모 검색") },
@@ -87,6 +92,13 @@ fun NotesScreen(
                         null
                     },
                     singleLine = true,
+                    shape = RoundedCornerShape(percent = 50),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = DaytraceTheme.stateColors.divider,
+                        unfocusedContainerColor = DaytraceTheme.stateColors.divider,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                    ),
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                 )
             }

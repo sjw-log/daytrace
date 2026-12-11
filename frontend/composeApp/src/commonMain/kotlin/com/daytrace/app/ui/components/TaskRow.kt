@@ -43,6 +43,9 @@ import kotlinx.datetime.LocalDate
 /**
  * One task line (DESIGN_SYSTEM.md `TaskRow`): swipe right to toggle completion,
  * tap to edit. [dragHandleModifier] makes the row long-press draggable when reordering is allowed.
+ *
+ * [listDate]: the date the whole list is about (e.g. today); the row then omits that date.
+ * [showTimeColumn]: put the time in a left column, aligned with events on the Today timeline.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,6 +57,8 @@ fun TaskRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     dragHandleModifier: Modifier = Modifier,
+    listDate: LocalDate? = null,
+    showTimeColumn: Boolean = false,
     footer: (@Composable () -> Unit)? = null,
 ) {
     val swipeState = rememberSwipeToDismissBoxState()
@@ -95,8 +100,10 @@ fun TaskRow(
                         .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    val timeInColumn = showTimeColumn && task.startTime != null
+                    if (timeInColumn) TimeColumn(task.startTime!!, task.endTime)
                     Checkbox(checked = task.isCompleted, onCheckedChange = { onToggleCompleted() })
-                    TaskTexts(task, today, Modifier.weight(1f))
+                    TaskTexts(task, today, listDate, showTime = !timeInColumn, modifier = Modifier.weight(1f))
                     if (task.priority == Priority.HIGH && !task.isCompleted) {
                         Text(
                             text = "!",
@@ -113,7 +120,7 @@ fun TaskRow(
 }
 
 @Composable
-private fun TaskTexts(task: Task, today: LocalDate, modifier: Modifier) {
+private fun TaskTexts(task: Task, today: LocalDate, listDate: LocalDate?, showTime: Boolean, modifier: Modifier) {
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
     Column(modifier = modifier, verticalArrangement = Arrangement.Center) {
         Text(
@@ -125,8 +132,8 @@ private fun TaskTexts(task: Task, today: LocalDate, modifier: Modifier) {
             overflow = TextOverflow.Ellipsis,
         )
         val meta = buildList {
-            task.dueDate?.let { add(formatShortDate(it, today)) }
-            task.startTime?.let { add(formatTimeRange(it, task.endTime)) }
+            task.dueDate?.takeIf { it != listDate }?.let { add(formatShortDate(it, today)) }
+            if (showTime) task.startTime?.let { add(formatTimeRange(it, task.endTime)) }
         }.joinToString(" · ")
         if (meta.isNotEmpty() || task.memo != null || task.isRepeating) {
             Row(verticalAlignment = Alignment.CenterVertically) {

@@ -102,6 +102,23 @@ class TasksViewModelTest {
     }
 
     @Test
+    fun filterChipsCountOpenItemsPerList() = runTest {
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        repository.addTask(TaskInput("오늘 일", dueDate = today))
+        val done = repository.addTask(TaskInput("끝낸 일", dueDate = today))
+        repository.setCompleted(done, true)
+        repository.addTask(TaskInput("언젠가 할 일"))
+        repository.addTask(TaskInput("어제 일", dueDate = LocalDate(2026, 11, 30)))
+
+        val counts = viewModel.uiState.first { !it.isLoading && it.openCounts.isNotEmpty() }.openCounts
+        assertEquals(1, counts[TaskFilter.TODAY], "completed tasks are not counted")
+        assertEquals(1, counts[TaskFilter.INBOX])
+        assertEquals(1, counts[TaskFilter.OVERDUE])
+        assertEquals(0, counts[TaskFilter.UPCOMING])
+        assertEquals(null, counts[TaskFilter.DONE], "Done has no count")
+    }
+
+    @Test
     fun newTasksFromTodayDefaultToToday() = runTest {
         assertEquals(today, viewModel.defaultDateForNewTask())
         viewModel.selectFilter(TaskFilter.INBOX)
