@@ -61,6 +61,7 @@ Rule: color communicates **state** (done, overdue, priority, event vs task, devi
 | `HabitRow` | Name · streak count · one-tap check circle |
 | `SectionHeader` | Title + count + optional collapse |
 | `QuickAddSheet` | `할 일 / 일정 / 메모` toggle + text field (autofocus) + option chips (task: date, time, priority cycle; event: date, start time; note: linked date) + `자세히` to the full editor. Enter = save and close. Phase 3 adds live parsed chips (date, time, repeat, priority) |
+| `RecurrenceChip` | "반복" chip in task/event editors → dialog: 반복 안 함 / 매일 / 매주 (weekday) / 매월 (day) / N일마다 (2–365). Repeating rows show a small repeat icon |
 | `ParsedChip` | Shows what the parser understood; tap to edit, ✕ to drop and return the words to the title |
 | `OverdueActions` | `오늘로` / `날짜 변경` / `완료` |
 | `UndoSnackbar` | "삭제했어요 · 실행 취소", ~4s |
