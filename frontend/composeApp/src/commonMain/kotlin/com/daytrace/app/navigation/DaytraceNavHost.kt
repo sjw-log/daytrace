@@ -9,8 +9,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -20,8 +22,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.daytrace.app.ui.calendar.CalendarScreen
 import com.daytrace.app.ui.habits.HabitsScreen
+import com.daytrace.app.ui.notes.NoteEditorScreen
 import com.daytrace.app.ui.notes.NotesScreen
 import com.daytrace.app.ui.settings.SettingsScreen
 import com.daytrace.app.ui.tasks.TasksScreen
@@ -48,19 +52,49 @@ fun DaytraceNavHost(navController: NavHostController = rememberNavController()) 
             startDestination = TodayRoute,
             modifier = Modifier.padding(innerPadding),
         ) {
-            composable<TodayRoute> {
-                TodayScreen(onOpenSettings = { navController.navigate(SettingsRoute) })
+            composable<TodayRoute> { entry ->
+                val deletedNoteId by entry.deletedNoteIdState()
+                TodayScreen(
+                    onOpenSettings = { navController.navigate(SettingsRoute) },
+                    onOpenNote = { navController.navigate(NoteEditorRoute(it)) },
+                    deletedNoteId = deletedNoteId,
+                    onDeletedNoteShown = { entry.savedStateHandle[DELETED_NOTE_ID_KEY] = null },
+                )
             }
             composable<CalendarRoute> { CalendarScreen() }
             composable<TasksRoute> { TasksScreen() }
             composable<HabitsRoute> { HabitsScreen() }
-            composable<NotesRoute> { NotesScreen() }
+            composable<NotesRoute> { entry ->
+                val deletedNoteId by entry.deletedNoteIdState()
+                NotesScreen(
+                    onOpenNote = { navController.navigate(NoteEditorRoute(it)) },
+                    deletedNoteId = deletedNoteId,
+                    onDeletedNoteShown = { entry.savedStateHandle[DELETED_NOTE_ID_KEY] = null },
+                )
+            }
+            composable<NoteEditorRoute> { entry ->
+                NoteEditorScreen(
+                    noteId = entry.toRoute<NoteEditorRoute>().noteId,
+                    onClose = { navController.popBackStack() },
+                    onDeleted = { deletedId ->
+                        // Hand the id to the screen we return to, so it can offer undo.
+                        navController.previousBackStackEntry?.savedStateHandle?.set(DELETED_NOTE_ID_KEY, deletedId)
+                        navController.popBackStack()
+                    },
+                )
+            }
             composable<SettingsRoute> {
                 SettingsScreen(onBack = { navController.popBackStack() })
             }
         }
     }
 }
+
+private const val DELETED_NOTE_ID_KEY = "deletedNoteId"
+
+@Composable
+private fun NavBackStackEntry.deletedNoteIdState() =
+    savedStateHandle.getStateFlow<String?>(DELETED_NOTE_ID_KEY, null).collectAsState()
 
 @Composable
 private fun DaytraceBottomBar(

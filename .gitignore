@@ -9,11 +9,33 @@ local.properties
 *.iml
 .DS_Store
 
-# Environment / secrets
+# Environment / secrets (only *.example files are committed)
 .env
+.env.*
+!.env.example
 *.keystore
 *.jks
+*.pem
+*.p12
+*.key
 google-services.json
+GoogleService-Info.plist
+client_secret*.json
+
+# Terraform (state and variable files can contain secrets)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+*.tfplan
 
 # Xcode
 xcuserdata/

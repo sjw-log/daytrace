@@ -59,6 +59,51 @@ class MigrationTest {
     }
 
     @Test
+    fun migrate2To3KeepsTasksAndEventsAndAddsNotes() {
+        helper.createDatabase(2).use { connection ->
+            connection.execSQL(
+                """
+                INSERT INTO tasks (id, title, priority, sortOrder, recurrenceType, createdAt, updatedAt, version, pendingSync)
+                VALUES ('task-1', '운동', 'HIGH', 1024.0, 'NONE', 0, 0, 0, 1)
+                """.trimIndent(),
+            )
+            connection.execSQL(
+                """
+                INSERT INTO events (id, title, eventDate, startTime, recurrenceType, createdAt, updatedAt, version, pendingSync)
+                VALUES ('event-1', '병원', '2026-12-10', '09:00', 'NONE', 0, 0, 0, 1)
+                """.trimIndent(),
+            )
+        }
+
+        helper.runMigrationsAndValidate(3).use { connection ->
+            assertEquals(listOf("운동"), connection.titles("SELECT title FROM tasks"))
+            assertEquals(listOf("병원"), connection.titles("SELECT title FROM events"))
+
+            connection.execSQL(
+                """
+                INSERT INTO notes (id, title, content, pinned, createdAt, updatedAt, version, pendingSync)
+                VALUES ('note-1', '장보기', '', 0, 0, 0, 0, 1)
+                """.trimIndent(),
+            )
+            connection.execSQL(
+                """
+                INSERT INTO note_checklist_items (id, noteId, text, checked, sortOrder, createdAt, updatedAt, version, pendingSync)
+                VALUES ('item-1', 'note-1', '우유', 0, 0.0, 0, 0, 0, 1)
+                """.trimIndent(),
+            )
+            assertEquals(listOf("우유"), connection.titles("SELECT text FROM note_checklist_items"))
+        }
+    }
+
+    @Test
+    fun migrate1To3InOneGo() {
+        helper.createDatabase(1).close()
+        helper.runMigrationsAndValidate(3).use { connection ->
+            assertTrue(connection.titles("SELECT title FROM notes").isEmpty())
+        }
+    }
+
+    @Test
     fun emptyDatabaseMigratesTo2() {
         helper.createDatabase(1).close()
         helper.runMigrationsAndValidate(2).use { connection ->

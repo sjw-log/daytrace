@@ -10,7 +10,7 @@ Personal planner for events, tasks, and notes — Android & iOS (Kotlin Multipla
 
 - **Frontend**: Kotlin Multiplatform, Compose Multiplatform, Room, Koin, Ktor
 - **Backend**: Java 21, Spring Boot 3, Spring Security (JWT), JPA, PostgreSQL, Flyway
-- **Infra**: Docker Compose, GitHub Actions, Nginx
+- **Infra**: AWS (ECS Fargate, RDS, ALB, Route 53, CloudWatch) with Terraform, GitHub Actions (OIDC), Docker Compose for local
 
 ## Docs
 

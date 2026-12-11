@@ -37,12 +37,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.daytrace.app.domain.model.Event
+import com.daytrace.app.domain.model.Note
 import com.daytrace.app.domain.model.Task
 import com.daytrace.app.domain.task.isReorderable
 import com.daytrace.app.domain.today.TodayOverview
 import com.daytrace.app.ui.components.DaytraceDatePickerDialog
 import com.daytrace.app.ui.components.EmptyState
 import com.daytrace.app.ui.components.EventRow
+import com.daytrace.app.ui.components.NoteRow
 import com.daytrace.app.ui.components.OverdueActions
 import com.daytrace.app.ui.components.ScreenScaffold
 import com.daytrace.app.ui.components.SectionHeader
@@ -65,12 +67,22 @@ private sealed interface EditorTarget {
 @Composable
 fun TodayScreen(
     onOpenSettings: () -> Unit,
+    onOpenNote: (noteId: String) -> Unit,
+    deletedNoteId: String?,
+    onDeletedNoteShown: () -> Unit,
     viewModel: TodayViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var editorTarget by remember { mutableStateOf<EditorTarget?>(null) }
     var rescheduleTarget by remember { mutableStateOf<Task?>(null) }
+
+    LaunchedEffect(deletedNoteId) {
+        val id = deletedNoteId ?: return@LaunchedEffect
+        onDeletedNoteShown()
+        val result = snackbarHostState.showSnackbar("메모를 삭제했어요", "실행 취소", duration = SnackbarDuration.Short)
+        if (result == SnackbarResult.ActionPerformed) viewModel.restoreNote(id)
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -114,6 +126,7 @@ fun TodayScreen(
                     today = today,
                     onOpenTask = { editorTarget = EditorTarget.ForTask(it) },
                     onOpenEvent = { editorTarget = EditorTarget.ForEvent(it) },
+                    onOpenNote = { onOpenNote(it.id) },
                     onToggleCompleted = viewModel::toggleCompleted,
                     onMoveToToday = { viewModel.moveToToday(it.id) },
                     onChangeDate = { rescheduleTarget = it },
@@ -183,6 +196,7 @@ private fun TodayContent(
     today: LocalDate,
     onOpenTask: (Task) -> Unit,
     onOpenEvent: (Event) -> Unit,
+    onOpenNote: (Note) -> Unit,
     onToggleCompleted: (Task) -> Unit,
     onMoveToToday: (Task) -> Unit,
     onChangeDate: (Task) -> Unit,
@@ -271,8 +285,21 @@ private fun TodayContent(
                 }
             }
         }
+
+        if (overview.notes.isNotEmpty()) {
+            item(key = "notes-header") { SectionHeader("메모", count = overview.notes.size) }
+            items(overview.notes.take(MAX_TODAY_NOTES), key = { "note-${it.id}" }) { note ->
+                NoteRow(note = note, today = today, onClick = { onOpenNote(note) })
+            }
+            if (overview.notes.size > MAX_TODAY_NOTES) {
+                sectionPlaceholder("notes-more", "메모 탭에서 ${overview.notes.size - MAX_TODAY_NOTES}개 더 볼 수 있어요")
+            }
+        }
     }
 }
+
+/** PLAN.md §1.2: the Today screen previews at most three of today's notes. */
+private const val MAX_TODAY_NOTES = 3
 
 @Composable
 private fun Progress(completed: Int, total: Int) {
