@@ -17,6 +17,23 @@
 
 ---
 
+## 2026-12-11 — Phase 2-4 모든 탭 공통 빠른 추가
+- **Phase**: 2-4 (Phase 2 마지막 단계, D33)
+- **Summary**: 탭마다 따로 있던 임시 `+`(할 일 탭 입력창, 오늘 탭 할 일·일정 메뉴, 메모 탭 새 메모)를 공통 빠른 추가로 교체. `할 일 / 일정 / 메모` 토글, 제목 입력 후 엔터로 저장·닫힘, 칩(할 일: 날짜·시간·우선순위 / 일정: 날짜·시작 시간 / 메모: 날짜 연결), "자세히"로 기존 전체 입력창에 이어서 편집. 탭별 기본 종류·날짜 적용, 저장 후 스낵바 안내. 캘린더·습관 탭에도 `+` 생김(화면 자체는 Phase 3).
+- **Changed files**:
+  - 새 파일: `ui/quickadd/{QuickAddForm,QuickAddViewModel,QuickAddSheet,QuickAddButton}.kt`, `ui/components/PlaceholderTab.kt`
+  - 수정: `ui/today/TodayScreen.kt`(할 일·일정 메뉴 삭제), `ui/tasks/TasksScreen.kt`, `ui/notes/NotesScreen.kt`, `ui/calendar/CalendarScreen.kt`, `ui/habits/HabitsScreen.kt`, `ui/tasks/TaskEditorSheet.kt`·`ui/events/EventEditorSheet.kt`(빠른 추가 내용 이어받기 `initial`), `navigation/DaytraceNavHost.kt`, `di/Modules.kt`
+  - 테스트: `ui/quickadd/QuickAddTest.kt`(7개)
+  - 문서: `PLAN.md`(D33, Phase 2 완료 표시), `docs/DESIGN_SYSTEM.md`
+- **Tests / Build**:
+  - `assembleDebug` → 성공, `testDebugUnitTest` → 89/89 통과, 계측 테스트 컴파일 성공
+  - DB 변경이 없어 에뮬레이터 DB·마이그레이션 테스트는 다시 돌리지 않음
+  - 변경 코드 보안 점검(CODING_CONVENTIONS Security Rules): 새 쿼리·로그·비밀값·의존성 없음 → 지적 사항 없음
+  - 에뮬레이터 수동 확인: 사용자 "문제 없음" 확인. 확인 중 "검은 화면"은 에뮬레이터 화면 절전(`mWakefulness=Asleep`) 때문이었고 앱 문제 아님 (깨운 뒤 캡처로 정상 화면 확인)
+- **Decisions**: D33 (`PLAN.md` §10)
+- **Remaining issues**: 자연어 인식은 Phase 3. 습관 종류도 Phase 3에서 토글에 추가. 메모 "자세히"는 제목이 있으면 먼저 저장한 뒤 편집 화면을 엶(편집 화면에서 다 지우면 삭제됨)
+- **Next**: 에뮬레이터 수동 확인 → 커밋·병합 → Phase 2 1주일 실사용 → Phase 3
+
 ## 2026-12-11 — AWS 인프라 계획 반영 + 보안 규칙 보강
 - **Phase**: 계획 (Phase 6 범위 변경), 공통 규칙
 - **Summary**:

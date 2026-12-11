@@ -48,6 +48,7 @@ private enum class EventPicker { DATE, START_TIME, END_TIME }
 /**
  * Add / edit an event (PLAN.md §1.5). Date and start time are required and come prefilled;
  * end time and memo are optional. [onSave] returns validation errors, or an empty set when saved.
+ * For a new event, [initial] prefills the form (e.g. what was typed in quick add).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,12 +60,13 @@ fun EventEditorSheet(
     onSave: (EventInput) -> Set<EventValidationError>,
     onDelete: (() -> Unit)?,
     onDismiss: () -> Unit,
+    initial: EventInput? = null,
 ) {
-    var title by remember { mutableStateOf(event?.title ?: "") }
-    var memo by remember { mutableStateOf(event?.memo ?: "") }
-    var date by remember { mutableStateOf(event?.eventDate ?: defaultDate) }
-    var startTime by remember { mutableStateOf(event?.startTime ?: defaultStartTime) }
-    var endTime by remember { mutableStateOf(event?.endTime) }
+    var title by remember { mutableStateOf(event?.title ?: initial?.title ?: "") }
+    var memo by remember { mutableStateOf(event?.memo ?: initial?.memo ?: "") }
+    var date by remember { mutableStateOf(event?.eventDate ?: initial?.eventDate ?: defaultDate) }
+    var startTime by remember { mutableStateOf(event?.startTime ?: initial?.startTime ?: defaultStartTime) }
+    var endTime by remember { mutableStateOf(event?.endTime ?: initial?.endTime) }
     var errors by remember { mutableStateOf(emptySet<EventValidationError>()) }
     var picker by remember { mutableStateOf<EventPicker?>(null) }
     val titleFocus = remember { FocusRequester() }

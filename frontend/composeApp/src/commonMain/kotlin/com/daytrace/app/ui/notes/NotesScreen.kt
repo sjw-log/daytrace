@@ -8,10 +8,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -25,12 +23,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.daytrace.app.ui.components.EmptyState
 import com.daytrace.app.ui.components.NoteRow
 import com.daytrace.app.ui.components.ScreenScaffold
+import com.daytrace.app.ui.quickadd.QuickAddButton
+import com.daytrace.app.ui.quickadd.QuickAddDefaults
+import com.daytrace.app.ui.quickadd.QuickAddType
+import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -46,6 +49,7 @@ fun NotesScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(deletedNoteId) {
         val id = deletedNoteId ?: return@LaunchedEffect
@@ -58,10 +62,11 @@ fun NotesScreen(
         contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
-            // Temporary: replaced by the global quick-add button in Phase 2-4.
-            FloatingActionButton(onClick = { onOpenNote(null) }) {
-                Icon(Icons.Outlined.Add, contentDescription = "메모 추가")
-            }
+            QuickAddButton(
+                defaults = { QuickAddDefaults(QuickAddType.NOTE, date = null) },
+                onSaved = { message -> scope.launch { snackbarHostState.showSnackbar(message) } },
+                onOpenNote = onOpenNote,
+            )
         },
     ) { innerPadding ->
         ScreenScaffold(title = "메모", modifier = Modifier.padding(innerPadding)) {

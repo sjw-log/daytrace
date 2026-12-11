@@ -1,6 +1,5 @@
 package com.daytrace.app.ui.today
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -12,11 +11,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -32,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -51,14 +47,18 @@ import com.daytrace.app.ui.components.SectionHeader
 import com.daytrace.app.ui.components.TaskRow
 import com.daytrace.app.ui.events.EventEditorSheet
 import com.daytrace.app.ui.formatKoreanDate
+import com.daytrace.app.ui.quickadd.QuickAddButton
+import com.daytrace.app.ui.quickadd.QuickAddDefaults
+import com.daytrace.app.ui.quickadd.QuickAddType
 import com.daytrace.app.ui.tasks.TaskEditorSheet
 import com.daytrace.app.ui.theme.DaytraceTheme
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.koin.compose.viewmodel.koinViewModel
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
-/** Which editor sheet is open; a null item means "new". */
+/** Which editor sheet is open for an existing item (new items come from the shared quick add). */
 private sealed interface EditorTarget {
     data class ForTask(val task: Task?) : EditorTarget
     data class ForEvent(val event: Event?) : EditorTarget
@@ -67,13 +67,14 @@ private sealed interface EditorTarget {
 @Composable
 fun TodayScreen(
     onOpenSettings: () -> Unit,
-    onOpenNote: (noteId: String) -> Unit,
+    onOpenNote: (noteId: String?) -> Unit,
     deletedNoteId: String?,
     onDeletedNoteShown: () -> Unit,
     viewModel: TodayViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     var editorTarget by remember { mutableStateOf<EditorTarget?>(null) }
     var rescheduleTarget by remember { mutableStateOf<Task?>(null) }
 
@@ -100,10 +101,10 @@ fun TodayScreen(
         contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
-            // Temporary: replaced by the global quick-add button in Phase 2-4.
-            AddMenuButton(
-                onAddTask = { editorTarget = EditorTarget.ForTask(null) },
-                onAddEvent = { editorTarget = EditorTarget.ForEvent(null) },
+            QuickAddButton(
+                defaults = { QuickAddDefaults(QuickAddType.TASK, viewModel.today()) },
+                onSaved = { message -> scope.launch { snackbarHostState.showSnackbar(message) } },
+                onOpenNote = onOpenNote,
             )
         },
     ) { innerPadding ->
@@ -170,25 +171,6 @@ fun TodayScreen(
     }
 }
 
-@Composable
-private fun AddMenuButton(onAddTask: () -> Unit, onAddEvent: () -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        FloatingActionButton(onClick = { expanded = true }) {
-            Icon(Icons.Outlined.Add, contentDescription = "추가")
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(text = { Text("할 일 추가") }, onClick = {
-                expanded = false
-                onAddTask()
-            })
-            DropdownMenuItem(text = { Text("일정 추가") }, onClick = {
-                expanded = false
-                onAddEvent()
-            })
-        }
-    }
-}
 
 @Composable
 private fun TodayContent(

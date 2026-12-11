@@ -11,6 +11,7 @@ import com.daytrace.app.domain.time.CurrentDateProvider
 import com.daytrace.app.ui.notes.NoteEditorArgs
 import com.daytrace.app.ui.notes.NoteEditorViewModel
 import com.daytrace.app.ui.notes.NotesViewModel
+import com.daytrace.app.ui.quickadd.QuickAddViewModel
 import com.daytrace.app.ui.settings.SettingsViewModel
 import com.daytrace.app.ui.tasks.TasksViewModel
 import com.daytrace.app.ui.today.TodayViewModel
@@ -51,6 +52,7 @@ private val viewModelModule = module {
     viewModelOf(::TasksViewModel)
     viewModelOf(::TodayViewModel)
     viewModelOf(::NotesViewModel)
+    viewModelOf(::QuickAddViewModel)
     viewModel { (args: NoteEditorArgs) -> NoteEditorViewModel(args, get(), get(), get()) }
 }
 

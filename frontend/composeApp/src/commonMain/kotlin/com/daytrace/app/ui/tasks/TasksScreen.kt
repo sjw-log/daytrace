@@ -13,13 +13,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -48,18 +47,26 @@ import com.daytrace.app.ui.components.EmptyState
 import com.daytrace.app.ui.components.OverdueActions
 import com.daytrace.app.ui.components.ScreenScaffold
 import com.daytrace.app.ui.components.TaskRow
+import com.daytrace.app.ui.quickadd.QuickAddButton
+import com.daytrace.app.ui.quickadd.QuickAddDefaults
+import com.daytrace.app.ui.quickadd.QuickAddType
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.koin.compose.viewmodel.koinViewModel
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
-/** Which task the editor sheet is open for; `task == null` means a new task. */
-private data class EditorTarget(val task: Task?)
+/** Which existing task the editor sheet is open for (new tasks come from the shared quick add). */
+private data class EditorTarget(val task: Task)
 
 @Composable
-fun TasksScreen(viewModel: TasksViewModel = koinViewModel()) {
+fun TasksScreen(
+    onOpenNote: (noteId: String?) -> Unit,
+    viewModel: TasksViewModel = koinViewModel(),
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     var editorTarget by remember { mutableStateOf<EditorTarget?>(null) }
     var rescheduleTarget by remember { mutableStateOf<Task?>(null) }
 
@@ -83,10 +90,12 @@ fun TasksScreen(viewModel: TasksViewModel = koinViewModel()) {
         contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
-            // Temporary: replaced by the global quick-add button in Phase 2-4.
-            FloatingActionButton(onClick = { editorTarget = EditorTarget(task = null) }) {
-                Icon(Icons.Outlined.Add, contentDescription = "할 일 추가")
-            }
+            QuickAddButton(
+                // Follows the selected list: "오늘" -> today, others -> no date (Inbox).
+                defaults = { QuickAddDefaults(QuickAddType.TASK, viewModel.defaultDateForNewTask()) },
+                onSaved = { message -> scope.launch { snackbarHostState.showSnackbar(message) } },
+                onOpenNote = onOpenNote,
+            )
         },
     ) { innerPadding ->
         ScreenScaffold(
@@ -121,10 +130,10 @@ fun TasksScreen(viewModel: TasksViewModel = koinViewModel()) {
     if (target != null && today != null) {
         TaskEditorSheet(
             task = target.task,
-            defaultDate = if (target.task == null) viewModel.defaultDateForNewTask() else null,
+            defaultDate = null,
             today = today,
-            onSave = { input -> viewModel.saveTask(target.task?.id, input) },
-            onDelete = target.task?.let { task -> { viewModel.delete(task.id) } },
+            onSave = { input -> viewModel.saveTask(target.task.id, input) },
+            onDelete = { viewModel.delete(target.task.id) },
             onDismiss = { editorTarget = null },
         )
     }
