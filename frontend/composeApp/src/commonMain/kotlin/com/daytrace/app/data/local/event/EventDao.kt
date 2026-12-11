@@ -14,6 +14,13 @@ interface EventDao {
     )
     fun observeOnDate(date: LocalDate): Flow<List<EventEntity>>
 
+    /** One-off events in [from]..[to] inclusive (the month grid). Repeating ones come from [observeRepeatingStartedBy]. */
+    @Query(
+        "SELECT * FROM events WHERE deletedAt IS NULL AND recurrenceType = 'NONE' " +
+            "AND eventDate BETWEEN :from AND :to ORDER BY eventDate, startTime",
+    )
+    fun observeBetween(from: LocalDate, to: LocalDate): Flow<List<EventEntity>>
+
     /** Repeating series that have started on or before [date]; which of them occur on it is computed in code. */
     @Query("SELECT * FROM events WHERE deletedAt IS NULL AND recurrenceType != 'NONE' AND eventDate <= :date")
     fun observeRepeatingStartedBy(date: LocalDate): Flow<List<EventEntity>>

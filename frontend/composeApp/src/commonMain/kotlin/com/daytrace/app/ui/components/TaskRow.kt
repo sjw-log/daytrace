@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -15,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Repeat
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,8 +45,9 @@ import kotlinx.datetime.LocalDate
  * One task line (DESIGN_SYSTEM.md `TaskRow`): swipe right to toggle completion,
  * tap to edit. [dragHandleModifier] makes the row long-press draggable when reordering is allowed.
  *
+ * The round check sits in the shared [TimelineRail], so checks line up with event dots in every section (D36).
  * [listDate]: the date the whole list is about (e.g. today); the row then omits that date.
- * [showTimeColumn]: put the time in a left column, aligned with events on the Today timeline.
+ * [timelinePosition]: set on a timeline; draws the connecting line and shows the time above the title.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,7 +60,7 @@ fun TaskRow(
     modifier: Modifier = Modifier,
     dragHandleModifier: Modifier = Modifier,
     listDate: LocalDate? = null,
-    showTimeColumn: Boolean = false,
+    timelinePosition: TimelinePosition? = null,
     footer: (@Composable () -> Unit)? = null,
 ) {
     val swipeState = rememberSwipeToDismissBoxState()
@@ -87,23 +89,33 @@ fun TaskRow(
             }
         },
     ) {
-        Surface(
-            color = if (isDragging) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.background,
-            shadowElevation = if (isDragging) 4.dp else 0.dp,
-        ) {
+        val rowColor = if (isDragging) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.background
+        Surface(color = rowColor, shadowElevation = if (isDragging) 4.dp else 0.dp) {
             Column(modifier = dragHandleModifier) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 56.dp)
-                        .clickable(onClick = onClick)
-                        .padding(vertical = 4.dp),
+                        .height(IntrinsicSize.Min)
+                        .clickable(onClick = onClick),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val timeInColumn = showTimeColumn && task.startTime != null
-                    if (timeInColumn) TimeColumn(task.startTime!!, task.endTime)
-                    Checkbox(checked = task.isCompleted, onCheckedChange = { onToggleCompleted() })
-                    TaskTexts(task, today, listDate, showTime = !timeInColumn, modifier = Modifier.weight(1f))
+                    val overdue = task.isOverdue(today)
+                    TimelineRail(timelinePosition) {
+                        RoundCheck(
+                            checked = task.isCompleted,
+                            onToggle = onToggleCompleted,
+                            color = if (overdue) DaytraceTheme.stateColors.overdue else MaterialTheme.colorScheme.primary,
+                            outlineColor = if (overdue) DaytraceTheme.stateColors.overdue else MaterialTheme.colorScheme.outline,
+                            background = rowColor,
+                        )
+                    }
+                    TaskTexts(
+                        task = task,
+                        today = today,
+                        listDate = listDate,
+                        timeAbove = timelinePosition != null,
+                        modifier = Modifier.weight(1f).heightIn(min = 56.dp).padding(start = 4.dp, top = 8.dp, bottom = 8.dp),
+                    )
                     if (task.priority == Priority.HIGH && !task.isCompleted) {
                         Text(
                             text = "!",
@@ -119,10 +131,20 @@ fun TaskRow(
     }
 }
 
+/** Title with a meta line; on a timeline ([timeAbove]) the time moves above the title in the accent color. */
 @Composable
-private fun TaskTexts(task: Task, today: LocalDate, listDate: LocalDate?, showTime: Boolean, modifier: Modifier) {
+private fun TaskTexts(task: Task, today: LocalDate, listDate: LocalDate?, timeAbove: Boolean, modifier: Modifier) {
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
     Column(modifier = modifier, verticalArrangement = Arrangement.Center) {
+        if (timeAbove) {
+            task.startTime?.let {
+                Text(
+                    text = formatTimeRange(it, task.endTime),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (task.isCompleted) secondary else MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
         Text(
             text = task.title,
             style = MaterialTheme.typography.bodyLarge,
@@ -133,7 +155,7 @@ private fun TaskTexts(task: Task, today: LocalDate, listDate: LocalDate?, showTi
         )
         val meta = buildList {
             task.dueDate?.takeIf { it != listDate }?.let { add(formatShortDate(it, today)) }
-            if (showTime) task.startTime?.let { add(formatTimeRange(it, task.endTime)) }
+            if (!timeAbove) task.startTime?.let { add(formatTimeRange(it, task.endTime)) }
         }.joinToString(" · ")
         if (meta.isNotEmpty() || task.memo != null || task.isRepeating) {
             Row(verticalAlignment = Alignment.CenterVertically) {

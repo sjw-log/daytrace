@@ -28,7 +28,7 @@ class TodayOverviewTest {
                 event("morning", today, LocalTime(9, 0)),
                 event("yesterday", yesterday, LocalTime(9, 0)),
             ),
-            today = today,
+            date = today,
         )
 
         assertEquals(listOf("morning", "afternoon"), overview.events.map { it.id })
@@ -45,7 +45,7 @@ class TodayOverviewTest {
                 task("overdue", dueDate = yesterday),
             ),
             events = emptyList(),
-            today = today,
+            date = today,
         )
 
         assertEquals(1, overview.completedCount)
@@ -57,7 +57,7 @@ class TodayOverviewTest {
         val overview = buildTodayOverview(
             tasks = emptyList(),
             events = emptyList(),
-            today = today,
+            date = today,
             notes = listOf(
                 note("plain", linkedDate = today),
                 note("pinned", linkedDate = today, pinned = true),
@@ -80,7 +80,7 @@ class TodayOverviewTest {
                 event("late", today, LocalTime(15, 0)),
                 event("early", today, LocalTime(9, 0)),
             ),
-            today = today,
+            date = today,
         )
 
         val timelineIds = overview.timeline.map { entry ->
@@ -97,5 +97,26 @@ class TodayOverviewTest {
     @Test
     fun emptyWhenNothingIsScheduled() {
         assertTrue(buildTodayOverview(listOf(task("inbox")), emptyList(), today).isEmpty)
+    }
+
+    @Test
+    fun anotherDateShowsItsOwnOccurrenceAndNoOverdueSection() {
+        val date = LocalDate(2026, 12, 9)
+        val weekly = task("weekly", dueDate = today).copy(
+            recurrence = com.daytrace.app.domain.model.Recurrence(com.daytrace.app.domain.model.RecurrenceType.WEEKLY),
+            occurrenceCompletions = mapOf(date to BASE_INSTANT),
+        )
+
+        val overview = buildTodayOverview(
+            tasks = listOf(weekly, task("overdue", dueDate = yesterday), task("that day", dueDate = date)),
+            events = emptyList(),
+            date = date,
+            includeOverdue = false,
+        )
+
+        assertTrue(overview.overdueTasks.isEmpty())
+        assertEquals(listOf("that day", "weekly"), overview.todayTasks.map { it.id })
+        assertTrue(overview.todayTasks.single { it.id == "weekly" }.isCompleted)
+        assertEquals(date, overview.todayTasks.single { it.id == "weekly" }.dueDate)
     }
 }

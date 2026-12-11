@@ -6,6 +6,7 @@ import com.daytrace.app.domain.event.validateEventInput
 import com.daytrace.app.domain.model.Event
 import com.daytrace.app.domain.model.EventInput
 import com.daytrace.app.domain.model.Recurrence
+import com.daytrace.app.domain.recurrence.occurrencesBetween
 import com.daytrace.app.domain.recurrence.occursOn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -26,6 +27,15 @@ class EventRepository(
                 .filter { it.recurrence.occursOn(it.seriesStartDate, date) }
                 .map { it.copy(eventDate = date) }
             (oneOff.map { it.toEvent() } + occurrences).sortedBy { it.startTime }
+        }
+
+    /** Every event occurrence in [from]..[to] inclusive, one entry per date, by date then start time. */
+    fun observeEventsBetween(from: LocalDate, to: LocalDate): Flow<List<Event>> =
+        combine(eventDao.observeBetween(from, to), eventDao.observeRepeatingStartedBy(to)) { oneOff, repeating ->
+            val occurrences = repeating.map { it.toEvent() }.flatMap { event ->
+                event.recurrence.occurrencesBetween(event.seriesStartDate, from, to).map { event.copy(eventDate = it) }
+            }
+            (oneOff.map { it.toEvent() } + occurrences).sortedWith(compareBy<Event> { it.eventDate }.thenBy { it.startTime })
         }
 
     suspend fun addEvent(input: EventInput): String {

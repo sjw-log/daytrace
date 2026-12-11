@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -40,16 +39,16 @@ import com.daytrace.app.domain.model.Event
 import com.daytrace.app.domain.model.Note
 import com.daytrace.app.domain.model.Task
 import com.daytrace.app.domain.task.isReorderable
-import com.daytrace.app.domain.today.TimelineEntry
 import com.daytrace.app.domain.today.TodayOverview
 import com.daytrace.app.ui.components.DaytraceDatePickerDialog
 import com.daytrace.app.ui.components.EmptyState
-import com.daytrace.app.ui.components.EventRow
 import com.daytrace.app.ui.components.NoteRow
 import com.daytrace.app.ui.components.OverdueActions
 import com.daytrace.app.ui.components.ScreenScaffold
 import com.daytrace.app.ui.components.SectionHeader
 import com.daytrace.app.ui.components.TaskRow
+import com.daytrace.app.ui.components.dayTimeline
+import com.daytrace.app.ui.components.sectionPlaceholder
 import com.daytrace.app.ui.events.EventEditorSheet
 import com.daytrace.app.ui.formatKoreanDate
 import com.daytrace.app.ui.quickadd.QuickAddButton
@@ -217,31 +216,20 @@ private fun TodayContent(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 88.dp),
     ) {
-        // Events and timed tasks share one time column so the day reads as a schedule (D35).
+        // Events and timed tasks as one connected timeline (D36).
         val timeline = overview.timeline
         item(key = "timeline-header") { SectionHeader("시간표", count = timeline.size.takeIf { it > 0 }) }
         if (timeline.isEmpty()) {
             sectionPlaceholder("timeline-empty", "시간이 정해진 일정이나 할 일이 없어요")
         } else {
-            items(timeline, key = { entry ->
-                when (entry) {
-                    is TimelineEntry.EventEntry -> "event-${entry.event.id}"
-                    is TimelineEntry.TaskEntry -> "timed-${entry.task.id}"
-                }
-            }) { entry ->
-                when (entry) {
-                    is TimelineEntry.EventEntry -> EventRow(event = entry.event, onClick = { onOpenEvent(entry.event) })
-                    is TimelineEntry.TaskEntry -> TaskRow(
-                        task = entry.task,
-                        today = today,
-                        isDragging = false,
-                        onToggleCompleted = { onToggleCompleted(entry.task) },
-                        onClick = { onOpenTask(entry.task) },
-                        listDate = today,
-                        showTimeColumn = true,
-                    )
-                }
-            }
+            dayTimeline(
+                timeline = timeline,
+                today = today,
+                date = today,
+                onOpenTask = onOpenTask,
+                onOpenEvent = onOpenEvent,
+                onToggleCompleted = onToggleCompleted,
+            )
         }
 
         if (overview.overdueTasks.isNotEmpty()) {
@@ -329,18 +317,6 @@ private fun ProgressBar(fraction: Float) {
                 .fillMaxWidth(fraction.coerceIn(0f, 1f))
                 .fillMaxHeight()
                 .background(MaterialTheme.colorScheme.primary),
-        )
-    }
-}
-
-/** Empty-section hint: smaller and quieter than the section title above it (D35). */
-private fun LazyListScope.sectionPlaceholder(key: String, message: String) {
-    item(key = key) {
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(vertical = 8.dp),
         )
     }
 }

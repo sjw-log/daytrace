@@ -10,6 +10,7 @@ import com.daytrace.app.domain.event.EventValidationError
 import com.daytrace.app.domain.model.EventInput
 import com.daytrace.app.domain.model.TaskInput
 import com.daytrace.app.domain.time.CurrentDateProvider
+import com.daytrace.app.ui.DeletedItem
 import com.daytrace.app.testing.FakeClock
 import com.daytrace.app.testing.FakeEventDao
 import com.daytrace.app.testing.FakeTaskDao
@@ -80,7 +81,7 @@ class TodayViewModelTest {
 
         viewModel.deleteEvent(id)
         val event = viewModel.events.first()
-        assertEquals(TodayEvent.EventDeleted(id), event)
+        assertEquals(DeletedItem.Event(id), event)
         assertTrue(overview().events.isEmpty())
 
         viewModel.undoDelete(event)

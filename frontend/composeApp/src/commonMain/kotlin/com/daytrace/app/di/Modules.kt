@@ -8,6 +8,7 @@ import com.daytrace.app.data.note.NoteRepository
 import com.daytrace.app.data.settings.SettingsRepository
 import com.daytrace.app.data.task.TaskRepository
 import com.daytrace.app.domain.time.CurrentDateProvider
+import com.daytrace.app.ui.calendar.CalendarViewModel
 import com.daytrace.app.ui.notes.NoteEditorArgs
 import com.daytrace.app.ui.notes.NoteEditorViewModel
 import com.daytrace.app.ui.notes.NotesViewModel
@@ -51,6 +52,7 @@ private val viewModelModule = module {
     viewModelOf(::SettingsViewModel)
     viewModelOf(::TasksViewModel)
     viewModelOf(::TodayViewModel)
+    viewModelOf(::CalendarViewModel)
     viewModelOf(::NotesViewModel)
     viewModelOf(::QuickAddViewModel)
     viewModel { (args: NoteEditorArgs) -> NoteEditorViewModel(args, get(), get(), get()) }

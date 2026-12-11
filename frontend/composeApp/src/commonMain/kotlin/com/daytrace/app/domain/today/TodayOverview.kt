@@ -48,14 +48,20 @@ data class TodayOverview(
         get() = events.isEmpty() && overdueTasks.isEmpty() && todayTasks.isEmpty() && notes.isEmpty()
 }
 
+/**
+ * What is on [date]: its events, its tasks (with each repeating task's occurrence and that day's completion),
+ * and notes linked to it. [includeOverdue] adds the overdue section, which only the Today tab shows.
+ */
 fun buildTodayOverview(
     tasks: List<Task>,
     events: List<Event>,
-    today: LocalDate,
+    date: LocalDate,
     notes: List<Note> = emptyList(),
+    includeOverdue: Boolean = true,
 ) = TodayOverview(
-    events = events.filter { it.eventDate == today }.sortedBy { it.startTime },
-    overdueTasks = buildTaskList(tasks, TaskFilter.OVERDUE, TaskSort.DATE, today),
-    todayTasks = buildTaskList(tasks, TaskFilter.TODAY, TaskSort.MANUAL, today),
-    notes = sortNotes(notes.filter { it.linkedDate == today }),
+    events = events.filter { it.eventDate == date }.sortedBy { it.startTime },
+    overdueTasks = if (includeOverdue) buildTaskList(tasks, TaskFilter.OVERDUE, TaskSort.DATE, date) else emptyList(),
+    // The TODAY list rules work for any date: "today" here is the date being shown.
+    todayTasks = buildTaskList(tasks, TaskFilter.TODAY, TaskSort.MANUAL, date),
+    notes = sortNotes(notes.filter { it.linkedDate == date }),
 )
