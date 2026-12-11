@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Notes
+import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.daytrace.app.domain.model.Event
+import com.daytrace.app.ui.formatRecurrence
 import com.daytrace.app.ui.formatTime
 
 /** Time column + title, no checkbox (DESIGN_SYSTEM.md `EventRow`). Tap to edit. */
@@ -50,6 +52,14 @@ fun EventRow(event: Event, onClick: () -> Unit, modifier: Modifier = Modifier) {
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
+        if (event.isRepeating) {
+            Icon(
+                Icons.Outlined.Repeat,
+                contentDescription = formatRecurrence(event.recurrence, event.seriesStartDate),
+                tint = secondary,
+                modifier = Modifier.padding(start = 12.dp).size(16.dp),
+            )
+        }
         if (event.memo != null) {
             Icon(
                 Icons.AutoMirrored.Outlined.Notes,

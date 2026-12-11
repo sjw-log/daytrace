@@ -1,5 +1,6 @@
 package com.daytrace.app.data.task
 
+import com.daytrace.app.data.local.task.TaskCompletionEntity
 import com.daytrace.app.data.local.task.TaskDao
 import com.daytrace.app.data.local.task.TaskEntity
 import com.daytrace.app.domain.model.Task
@@ -7,7 +8,7 @@ import com.daytrace.app.domain.model.TaskInput
 import com.daytrace.app.domain.task.SortOrder
 import com.daytrace.app.domain.task.validateTaskInput
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.datetime.Clock
 import kotlinx.datetime.LocalDate
 import kotlin.uuid.Uuid
@@ -22,7 +23,10 @@ class TaskRepository(
     private val newId: () -> String = { Uuid.random().toString() },
 ) {
     fun observeTasks(): Flow<List<Task>> =
-        taskDao.observeActive().map { entities -> entities.map { it.toTask() } }
+        combine(taskDao.observeActive(), taskDao.observeCompletions()) { entities, completions ->
+            val completionsByTask = completions.groupBy { it.taskId }
+            entities.map { it.toTask(completionsByTask[it.id].orEmpty()) }
+        }
 
     suspend fun getTask(id: String): Task? =
         taskDao.findById(id)?.takeIf { it.deletedAt == null }?.toTask()
@@ -41,6 +45,8 @@ class TaskRepository(
                 endTime = input.endTime,
                 priority = input.priority,
                 sortOrder = SortOrder.after(taskDao.maxSortOrder()),
+                recurrenceType = input.recurrence.type,
+                recurrenceInterval = input.recurrence.interval,
                 createdAt = now,
                 updatedAt = now,
             ),
@@ -58,12 +64,47 @@ class TaskRepository(
                 startTime = input.startTime,
                 endTime = input.endTime,
                 priority = input.priority,
+                recurrenceType = input.recurrence.type,
+                recurrenceInterval = input.recurrence.interval,
             )
         }
     }
 
     suspend fun setCompleted(id: String, completed: Boolean) {
         modify(id) { it.copy(completedAt = if (completed) clock.now() else null) }
+    }
+
+    /**
+     * Checks or unchecks what a list row shows: the whole task, or for a repeating task only the
+     * occurrence on the row's date.
+     */
+    suspend fun toggleCompletion(task: Task) {
+        val occurrenceDate = task.dueDate
+        if (task.isRepeating && occurrenceDate != null) {
+            setOccurrenceCompleted(task.id, occurrenceDate, !task.isCompleted)
+        } else {
+            setCompleted(task.id, !task.isCompleted)
+        }
+    }
+
+    suspend fun setOccurrenceCompleted(taskId: String, date: LocalDate, completed: Boolean) {
+        if (taskDao.findById(taskId)?.deletedAt != null) return
+        val now = clock.now()
+        val existing = taskDao.findCompletion(taskId, date)
+        val row = when {
+            completed && existing == null -> TaskCompletionEntity(
+                id = newId(),
+                taskId = taskId,
+                occurrenceDate = date,
+                completedAt = now,
+                createdAt = now,
+                updatedAt = now,
+            )
+            completed -> existing!!.copy(completedAt = now, deletedAt = null, updatedAt = now, pendingSync = true)
+            existing == null || existing.deletedAt != null -> return
+            else -> existing.copy(deletedAt = now, updatedAt = now, pendingSync = true)
+        }
+        taskDao.upsertCompletion(row)
     }
 
     /** Moving to another day keeps the time; clearing the date also clears times (they need a date). */

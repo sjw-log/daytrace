@@ -3,6 +3,7 @@ package com.daytrace.app.testing
 import com.daytrace.app.data.local.event.EventDao
 import com.daytrace.app.data.local.event.EventEntity
 import com.daytrace.app.domain.model.Event
+import com.daytrace.app.domain.model.RecurrenceType
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -24,7 +25,13 @@ class FakeEventDao : EventDao {
     private val rows = MutableStateFlow<Map<String, EventEntity>>(emptyMap())
 
     override fun observeOnDate(date: LocalDate): Flow<List<EventEntity>> = rows.map { map ->
-        map.values.filter { it.deletedAt == null && it.eventDate == date }.sortedBy { it.startTime }
+        map.values
+            .filter { it.deletedAt == null && it.recurrenceType == RecurrenceType.NONE && it.eventDate == date }
+            .sortedBy { it.startTime }
+    }
+
+    override fun observeRepeatingStartedBy(date: LocalDate): Flow<List<EventEntity>> = rows.map { map ->
+        map.values.filter { it.deletedAt == null && it.recurrenceType != RecurrenceType.NONE && it.eventDate <= date }
     }
 
     override suspend fun findById(id: String): EventEntity? = rows.value[id]

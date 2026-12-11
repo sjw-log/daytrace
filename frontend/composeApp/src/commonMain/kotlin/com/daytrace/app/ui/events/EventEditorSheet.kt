@@ -35,9 +35,11 @@ import androidx.compose.ui.unit.dp
 import com.daytrace.app.domain.event.EventValidationError
 import com.daytrace.app.domain.model.Event
 import com.daytrace.app.domain.model.EventInput
+import com.daytrace.app.domain.model.Recurrence
 import com.daytrace.app.ui.components.DaytraceDatePickerDialog
 import com.daytrace.app.ui.components.DaytraceTimePickerDialog
 import com.daytrace.app.ui.components.OptionChip
+import com.daytrace.app.ui.components.RecurrenceChip
 import com.daytrace.app.ui.formatShortDate
 import com.daytrace.app.ui.formatTime
 import kotlinx.datetime.LocalDate
@@ -64,9 +66,11 @@ fun EventEditorSheet(
 ) {
     var title by remember { mutableStateOf(event?.title ?: initial?.title ?: "") }
     var memo by remember { mutableStateOf(event?.memo ?: initial?.memo ?: "") }
-    var date by remember { mutableStateOf(event?.eventDate ?: initial?.eventDate ?: defaultDate) }
+    // A repeating event opened from a list shows one occurrence; edit the series from its start date.
+    var date by remember { mutableStateOf(event?.seriesStartDate ?: initial?.eventDate ?: defaultDate) }
     var startTime by remember { mutableStateOf(event?.startTime ?: initial?.startTime ?: defaultStartTime) }
     var endTime by remember { mutableStateOf(event?.endTime ?: initial?.endTime) }
+    var recurrence by remember { mutableStateOf(event?.recurrence ?: initial?.recurrence ?: Recurrence.NONE) }
     var errors by remember { mutableStateOf(emptySet<EventValidationError>()) }
     var picker by remember { mutableStateOf<EventPicker?>(null) }
     val titleFocus = remember { FocusRequester() }
@@ -76,7 +80,7 @@ fun EventEditorSheet(
     }
 
     fun save() {
-        errors = onSave(EventInput(title, date, startTime, endTime, memo))
+        errors = onSave(EventInput(title, date, startTime, endTime, memo, recurrence))
         if (errors.isEmpty()) onDismiss()
     }
 
@@ -135,6 +139,10 @@ fun EventEditorSheet(
                         errors = errors - EventValidationError.END_NOT_AFTER_START
                     },
                 )
+                RecurrenceChip(recurrence = recurrence, start = date) {
+                    recurrence = it
+                    errors = errors - EventValidationError.INVALID_REPEAT_INTERVAL
+                }
             }
             errors.firstOrNull { it != EventValidationError.BLANK_TITLE }?.let { error ->
                 Text(error.message(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -198,4 +206,5 @@ private fun EventValidationError.message(): String = when (this) {
     EventValidationError.MISSING_DATE -> "날짜를 정해 주세요"
     EventValidationError.MISSING_START_TIME -> "시작 시간을 정해 주세요"
     EventValidationError.END_NOT_AFTER_START -> "종료 시간은 시작 시간보다 늦어야 해요"
+    EventValidationError.INVALID_REPEAT_INTERVAL -> "반복 간격을 다시 확인해 주세요"
 }

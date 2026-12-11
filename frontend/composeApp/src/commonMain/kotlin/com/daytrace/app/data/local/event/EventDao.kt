@@ -8,8 +8,15 @@ import kotlinx.datetime.LocalDate
 
 @Dao
 interface EventDao {
-    @Query("SELECT * FROM events WHERE deletedAt IS NULL AND eventDate = :date ORDER BY startTime")
+    /** One-off events on [date]. Repeating events come from [observeRepeatingStartedBy]. */
+    @Query(
+        "SELECT * FROM events WHERE deletedAt IS NULL AND recurrenceType = 'NONE' AND eventDate = :date ORDER BY startTime",
+    )
     fun observeOnDate(date: LocalDate): Flow<List<EventEntity>>
+
+    /** Repeating series that have started on or before [date]; which of them occur on it is computed in code. */
+    @Query("SELECT * FROM events WHERE deletedAt IS NULL AND recurrenceType != 'NONE' AND eventDate <= :date")
+    fun observeRepeatingStartedBy(date: LocalDate): Flow<List<EventEntity>>
 
     /** Includes soft-deleted rows so a deletion can be undone. */
     @Query("SELECT * FROM events WHERE id = :id")
